@@ -36,7 +36,7 @@ window.SITE = {
     { group: 'Guides', items: [
       ['Opening Speech Writing Guide', 'docs/opening-speech-guide.pdf'],
       ['Position Paper Writing Guide', 'docs/position-paper-guide.pdf'],
-      ['Resolution Guide', 'docs/resolution-guide.pdf'],
+      ['Resolution guide (Myanmar mock session)', 'docs/resolution-guide.pdf'],
       ['Draft Resolution (DRES) Guide', 'docs/draft-resolution-guide.pdf'],
       ['Declaration Guide', 'docs/declaration-guide.pdf'],
       ['Clause phrases', 'docs/clause-phrases.pdf'],

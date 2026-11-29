@@ -385,3 +385,13 @@ table.t td { padding: 9px 8px; border-bottom: 1px solid #edf1f7; vertical-align:
 .sheet-shield:hover, .sheet-shield:focus-visible { background: rgba(12,42,91,.04); color: var(--navy-700); font-weight: 600; }
 .sheet-shield[hidden] { display: none; }
 
+
+/* event documents */
+.ev-docs { margin: 0 0 8px; }
+.ev-files { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-x { border: 0; background: none; color: var(--ink-soft); cursor: pointer; font-size: 13px; padding: 0 0 0 2px; }
+.chip-x:hover { color: #b42318; }
+.att-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.att-row .att-name { flex: 1; min-width: 180px; }
+.att-row .attach { cursor: pointer; margin-top: 0; }
+.att-more { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }

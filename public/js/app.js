@@ -223,7 +223,7 @@
     if (app !== myApp) return;
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency.</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
-    $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div><div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
+    $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
     if (u.role === 'delegate') {
       const w = mine.filter((s) => s.type === 'written').length; const f = mine.filter((s) => s.type === 'formal').length;
       $('#myRecord').innerHTML = `<div class="panel" style="margin-top:14px"><h2>Your conduct record</h2><p class="sub" style="margin:0">${mine.length === 0
@@ -554,22 +554,86 @@
     }
 
     if (tab === 'notice') {
+      const attRow = () => `<div class="att-row"><input class="input att-name" placeholder="Attachment name"><label class="attach att-file-lbl"><input type="file" class="att-file" accept=".pdf,.doc,.docx" hidden><span>Choose PDF or Word</span></label><button type="button" class="btn btn-ghost btn-sm att-del" title="Remove">Remove</button></div>`;
+      const wireRows = (wrap) => {
+        $$('.att-row', wrap).forEach((row) => {
+          const fi = $('.att-file', row);
+          fi.onchange = () => {
+            const f = fi.files[0];
+            $('.att-file-lbl span', row).textContent = f ? f.name : 'Choose PDF or Word';
+            const nm = $('.att-name', row);
+            if (f && !nm.value.trim()) nm.value = f.name.replace(/\.[^.]+$/, '');
+          };
+          $('.att-del', row).onclick = () => row.remove();
+        });
+      };
+      const uploadRows = async (wrap) => {
+        const out = [];
+        for (const row of $$('.att-row', wrap)) {
+          const f = $('.att-file', row).files[0];
+          if (!f) continue;
+          if (f.size > 4 * 1024 * 1024) throw new Error(f.name + ' is larger than 4 MB. Try compressing it first.');
+          const r = await fetch('/api/board?action=upload&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/octet-stream' }, body: f });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || 'Upload failed.');
+          out.push({ name: $('.att-name', row).value.trim() || f.name.replace(/\.[^.]+$/, ''), url: j.file.url, ext: j.file.ext });
+        }
+        return out;
+      };
       const drawN = async () => {
         const [n, evRaw] = await Promise.all([store.get('notice', null), store.get('events', null)]);
         if (!box.isConnected) return;
         const evs = Array.isArray(evRaw) ? evRaw : S.events.map((e) => ({ ...e, id: uid() }));
+        const fileChips = (e, i) => (e.files || []).map((f, k) => `<span class="pill">${esc(f.name)} <button type="button" class="chip-x" data-delfile="${i}:${k}" title="Remove attachment">×</button></span>`).join(' ');
         box.innerHTML = `<div class="panel"><h2>Events on Home</h2>
           <form id="evf"><div class="form-grid"><div><label class="f">Title</label><input class="input" id="et1" required placeholder="Write..."></div>
             <div><label class="f">When and where</label><input class="input" id="et2" placeholder="Write..."></div></div>
             <div class="field" style="margin-top:10px"><label class="f">Description</label><textarea class="input" id="et3" rows="3"></textarea></div>
-            <button class="btn btn-gold" type="submit">Add event</button></form>
+            <div class="field" style="margin-top:10px"><label class="f">Documents</label><div id="attWrap"></div><button type="button" class="btn btn-ghost btn-sm" id="attAdd">Add a document</button></div>
+            <button class="btn btn-gold" type="submit" id="evBtn" style="margin-top:12px">Add event</button></form>
           <div class="table-wrap" style="margin-top:14px"><table class="t"><thead><tr><th>Event</th><th>When</th><th></th></tr></thead><tbody>
-          ${evs.length ? evs.map((e, i) => `<tr><td><b>${esc(e.title)}</b><br><small>${esc(e.text || '')}</small></td><td>${esc(e.when || '')}</td><td style="white-space:nowrap">${i > 0 ? `<button class="btn btn-ghost btn-sm" data-up="${i}">Move up</button> ` : ''}<button class="btn btn-danger btn-sm" data-delev="${i}">Remove</button></td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--ink-soft)">No events.</td></tr>'}</tbody></table></div></div>
+          ${evs.length ? evs.map((e, i) => `<tr><td><b>${esc(e.title)}</b><br><small>${esc(e.text || '')}</small>
+              <div class="ev-files">${fileChips(e, i)}</div>
+              <div class="att-more" id="more${i}" hidden></div></td>
+            <td>${esc(e.when || '')}</td>
+            <td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-attach="${i}">Add document</button> ${i > 0 ? `<button class="btn btn-ghost btn-sm" data-up="${i}">Move up</button> ` : ''}<button class="btn btn-danger btn-sm" data-delev="${i}">Remove</button></td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--ink-soft)">No events.</td></tr>'}</tbody></table></div></div>
           <div class="panel"><h2>Announcement</h2>
           <textarea class="input" id="na" rows="3">${esc((n && n.announcement) || '')}</textarea>
           <div style="margin-top:10px"><button class="btn btn-gold" id="nsave">Publish announcement</button>${n && n.updatedBy ? `<span class="hint" style="margin-left:10px">Last updated by ${esc(n.updatedBy)}, ${fmtTime(n.updatedAt)}</span>` : ''}</div></div>`;
         const saveEv = async (list) => { await store.put('events', list); drawN(); };
-        $('#evf').onsubmit = async (e) => { e.preventDefault(); evs.push({ id: uid(), title: $('#et1').value.trim(), when: $('#et2').value.trim(), text: $('#et3').value.trim() }); await saveEv(evs); toast('Event added'); };
+        const attWrap = $('#attWrap');
+        $('#attAdd').onclick = () => { attWrap.insertAdjacentHTML('beforeend', attRow()); wireRows(attWrap); };
+        $('#evf').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('#evBtn'); btn.disabled = true; btn.textContent = 'Saving...';
+          try {
+            const files = await uploadRows(attWrap);
+            evs.push({ id: uid(), title: $('#et1').value.trim(), when: $('#et2').value.trim(), text: $('#et3').value.trim(), files });
+            await saveEv(evs); toast('Event added');
+          } catch (err) { toast(err.message); btn.disabled = false; btn.textContent = 'Add event'; }
+        };
+        $$('[data-attach]', box).forEach((b) => b.onclick = () => {
+          const i = Number(b.dataset.attach); const more = $('#more' + i);
+          if (!more.hidden) { more.hidden = true; more.innerHTML = ''; return; }
+          more.hidden = false;
+          more.innerHTML = `<div class="att-list">${attRow()}</div><button type="button" class="btn btn-gold btn-sm att-save">Save document</button>`;
+          const list = $('.att-list', more); wireRows(list);
+          $('.att-save', more).onclick = async (ev) => {
+            const sb = ev.currentTarget; sb.disabled = true; sb.textContent = 'Uploading...';
+            try {
+              const files = await uploadRows(list);
+              if (!files.length) throw new Error('Choose a file first.');
+              evs[i].files = (evs[i].files || []).concat(files);
+              await saveEv(evs); toast('Document added');
+            } catch (err) { toast(err.message); sb.disabled = false; sb.textContent = 'Save document'; }
+          };
+        });
+        $$('[data-delfile]', box).forEach((b) => b.onclick = async () => {
+          if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Remove?'; return; }
+          const [i, k] = b.dataset.delfile.split(':').map(Number);
+          evs[i].files = (evs[i].files || []).filter((_, j) => j !== k);
+          await saveEv(evs);
+        });
         $$('[data-delev]', box).forEach((b) => b.onclick = async () => {
           if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirm'; return; }
           const idx = Number(b.dataset.delev);

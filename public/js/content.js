@@ -69,6 +69,8 @@ window.SITE = {
     ]},
     { group: 'MOCK SESSION #2: Military Competition in Outer Space', items: [
       ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
+      ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
+      ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
     ]},
     { group: 'Other', items: [
       ['Day 18 presentation', 'docs/day-18-presentation.pdf'],

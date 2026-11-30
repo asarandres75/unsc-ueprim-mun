@@ -62,6 +62,7 @@ window.SITE = {
     { group: 'Templates', items: [
       ['Position paper template', 'docs/position-paper-template.docx'],
       ['Resolution format', 'docs/resolution-format.docx'],
+      ['Working paper template', 'docs/working-paper-template.docx'],
       ['Declaration format', 'docs/declaration-format.pdf'],
       ['Statement on the Exercise of the VETO', 'docs/veto-statement-format.pdf'],
     ]},

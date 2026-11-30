@@ -28,12 +28,18 @@ window.SITE = {
   /* ---------- DOCUMENTS ----------
      Each line is [title, file]. Cover thumbnails live in /thumbs with the same name. */
   documents: [
+    { group: 'MOCK SESSION #2: Military Competition in Outer Space', current: true, items: [
+      ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
+      ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
+      ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
+    ]},
     { group: 'Start here', items: [
       ['Security Council Handbook', 'docs/unsc-handbook.pdf'],
       ['Handbook references', 'docs/handbook-references.pdf'],
       ['Estatuto General Oficial 2026–2027', 'docs/estatuto-general-oficial.pdf'],
     ]},
     { group: 'Guides', items: [
+      ['UNSC debate quick reference', 'docs/unsc-debate-reference.pdf'],
       ['Opening Speech Writing Guide', 'docs/opening-speech-guide.pdf'],
       ['Position Paper Writing Guide', 'docs/position-paper-guide.pdf'],
       ['Resolution guide (Myanmar mock session)', 'docs/resolution-guide.pdf'],
@@ -66,11 +72,6 @@ window.SITE = {
       ['Myanmar Draft Resolution A with Presidency notes', 'docs/myanmar-resolution-a-notes.pdf'],
       ['Myanmar Draft Resolution B', 'docs/myanmar-resolution-b.pdf'],
       ['Myanmar Draft Resolution B with Presidency notes', 'docs/myanmar-resolution-b-notes.pdf'],
-    ]},
-    { group: 'MOCK SESSION #2: Military Competition in Outer Space', items: [
-      ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
-      ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
-      ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
     ]},
     { group: 'Other', items: [
       ['Day 18 presentation', 'docs/day-18-presentation.pdf'],

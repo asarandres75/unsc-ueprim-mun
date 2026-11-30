@@ -395,3 +395,8 @@ table.t td { padding: 9px 8px; border-bottom: 1px solid #edf1f7; vertical-align:
 .att-row .att-name { flex: 1; min-width: 180px; }
 .att-row .attach { cursor: pointer; margin-top: 0; }
 .att-more { margin-top: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; }
+
+/* the group that matters right now: highlighted, clearly temporary */
+.doc-group.current { position: relative; border: 2px dashed var(--gold); border-radius: 14px; padding: 18px 18px 6px; margin-bottom: 30px; background: linear-gradient(180deg, #fffaf0, rgba(255,250,240,0)); }
+.doc-group.current h2 { margin-top: 6px; }
+.now-tag { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7a5a12; background: #f7ecd2; border: 1px solid #e6cc8f; border-radius: 999px; padding: 3px 10px; }

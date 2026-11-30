@@ -294,7 +294,7 @@
         const items = g.items.filter((i) => !q || i[0].toLowerCase().includes(q));
         if (!g.items.length) return q ? '' : `<section class="doc-group"><h2>${esc(g.group)}</h2></section>`;
         if (!items.length) return '';
-        return `<section class="doc-group"><h2>${esc(g.group)}</h2><div class="docs">${items.map(docCard).join('')}</div></section>`;
+        return `<section class="doc-group${g.current ? ' current' : ''}">${g.current ? '<span class="now-tag">Happening now</span>' : ''}<h2>${esc(g.group)}</h2><div class="docs">${items.map(docCard).join('')}</div></section>`;
       }).join('') || '<div class="empty">Nothing matches that search.</div>';
     };
     draw(''); $('#docSearch').addEventListener('input', (e) => draw(e.target.value));

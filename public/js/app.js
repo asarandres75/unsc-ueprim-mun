@@ -199,6 +199,7 @@
       <section class="hub-head"><img class="bgem" src="assets/emblem-light.png" alt="">
         <div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="gold-line"></div></section>
       <div id="notice"></div>
+      <div id="rcCta"></div>
       <h2 class="sec-t">Events</h2>
       <div id="events" class="events"><p class="muted">Loading...</p></div>
       ${u.role === 'delegate' ? '<div id="myRecord"></div>' : ''}
@@ -221,6 +222,11 @@
       loadBoard(),
     ]);
     if (app !== myApp) return;
+    api('/api/rc?action=meta').then((j) => {
+      const m = j.value || {};
+      if (app !== myApp || !$('#rcCta') || (!isAdmin() && m.showHome === false)) return;
+      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><small>${m.voting ? 'Voting open now' : 'Mock session'}</small><b>Resolution Centre</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
+    }).catch(() => {});
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency.</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
     $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
@@ -306,7 +312,7 @@
   function viewProcedure() {
     app.innerHTML = shell(`${pageHead('', 'Rules of Procedure')}
       <div class="panel soon"><h2>Coming soon!</h2></div>
-      <section class="doc-group"><h2>Motions and points</h2><div class="docs">${docCard(['Full Motions and Points sheet', 'docs/motions-and-points-full.pdf'])}</div></section>`, '#/procedure');
+      <section class="doc-group"><h2>Debate references</h2><div class="docs">${docCard(['UNSC debate quick reference', 'docs/unsc-debate-reference.pdf'])}${docCard(['Full Motions and Points sheet', 'docs/motions-and-points-full.pdf'])}</div></section>`, '#/procedure');
   }
 
   /* ---------------- SESSIONS ---------------- */
@@ -454,10 +460,15 @@
     const tab = sub || 'sanctions';
     const tabs = [['sanctions', 'Sanctions'], ['internal', 'Internal notes'], ['evaluations', 'Evaluations'], ['notice', 'Events and announcement'], ['delegations', 'Delegations']];
     app.innerHTML = shell(`
-      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Presidency Only</h1><div class="gold-line"></div><a class="btn btn-gold btn-sm head-link" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a></section>
+      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Presidency Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a></div></section>
       <div class="tabs">${tabs.map(([k, t]) => `<a href="#/presidency/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="adm"><p>Loading...</p></div>`, '#/presidency');
     const box = $('#adm');
+    $('#copyRoster').onclick = async () => {
+      const list = S.gavellingList.join('\n');
+      try { await navigator.clipboard.writeText(list); toast('Country list copied, paste it into Gavelling'); }
+      catch { box.insertAdjacentHTML('afterbegin', `<div class="panel"><h2>Country list</h2><textarea class="input" rows="10" readonly>${esc(list)}</textarea></div>`); }
+    };
     const countryOpts = ROSTER.map((c) => `<option value="${c.id}">${esc(c.short)}</option>`).join('');
     const by = session.user.name;
 
@@ -686,13 +697,259 @@
     }
   }
 
+  /* ---------------- RESOLUTION CENTRE (mock sessions, temporary) ---------------- */
+  const RC_ICON = {
+    doc: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
+    amend: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5"/><path d="M19 8v3"/><path d="m18.4 13.6 2 2L15 21h-2v-2z"/></svg>',
+    vote: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20V9h12v11"/><path d="m9 13 2 2 4-4"/></svg>',
+    rec: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v4H4z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/></svg>',
+  };
+  const RES_STATUS = { pending: ['Awaiting approval', 'wait'], approved: ['Approved', 'ok'], returned: ['Returned', 'bad'], adopted: ['Adopted', 'ok'], failed: ['Not adopted', 'bad'] };
+  const AMD_STATUS = { pending: ['Awaiting review', 'wait'], friendly: ['Friendly, accepted', 'ok'], unfriendly: ['Unfriendly, goes to a vote', 'warn'], disallowed: ['Disallowed', 'bad'], adopted: ['Adopted by vote', 'ok'], rejected: ['Rejected by vote', 'bad'] };
+  const AMD_KIND = { add: 'Add a clause', modify: 'Change a clause', strike: 'Strike a clause' };
+  const VOTE_LBL = { for: 'In favour', against: 'Against', abstain: 'Abstention', 'did not vote': 'Did not vote', absent: 'Absent' };
+  const ROLL_LBL = { present: 'Present', voting: 'Present and voting', absent: 'Absent', '': 'Not marked yet' };
+  const pillS = ([t, k]) => `<span class="rc-pill ${k}">${esc(t)}</span>`;
+  const flagList = (ids) => (ids || []).map((id) => `<span class="rc-flag">${flag(country(id).iso)}${esc(country(id).short)}</span>`).join('');
+  const rcApi = (action, body) => api('/api/rc?action=' + action, { method: 'POST', body: JSON.stringify(body || {}) });
+
+  async function uploadDoc(f) {
+    if (f.size > 4 * 1024 * 1024) throw new Error('That file is larger than 4 MB. Try compressing it first.');
+    const r = await fetch('/api/board?action=upload&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/octet-stream' }, body: f });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Upload failed.');
+    return j.file;
+  }
+
+  async function viewRC(sub) {
+    const tab = ['drafts', 'amendments', 'voting', 'records'].includes(sub) ? sub : 'drafts';
+    const admin = isAdmin();
+    const me = session.user.id;
+    const myApp = app;
+    app.innerHTML = shell(`
+      <section class="rc-head"><img class="bgem" src="assets/emblem-light.png" alt="">
+        <div class="k">UEPRIM-MUN Security Council</div><h1>Resolution Centre</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
+      <div class="rc-card" id="rcOverview"><p class="muted" style="padding:18px">Loading...</p></div>
+      <div class="tabs rc-tabs">${[['drafts', 'Draft resolutions'], ['amendments', 'Amendments'], ['voting', admin ? 'Roll call and voting' : 'Voting'], ['records', 'Voting records']].map(([k, t]) => `<a href="#/resolutions/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
+      <div id="rcForm"></div><div id="rcList"></div><div id="rcSettings"></div>`, '#/resolutions');
+
+    let st = null;
+    const load = async () => { st = (await api('/api/rc')).value; return st; };
+    try { await load(); } catch (e) {
+      if (app !== myApp) return;
+      $('#rcOverview').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return;
+    }
+    if (app !== myApp) return;
+
+    const approved = () => st.resolutions.filter((r) => r.status === 'approved');
+    const resLabel = (r) => r.code || 'Draft awaiting a number';
+
+    function drawOverview() {
+      $('#rcTitle').textContent = st.meta.title || '';
+      const visible = st.resolutions.filter((r) => r.status !== 'returned' || admin || r.by === me);
+      const pend = st.amendments.filter((a) => a.status === 'pending').length;
+      const row = (href, icon, title, subt, pill) => `<a class="rc-row" href="${href}"><span class="ic">${icon}</span><span class="tx"><b>${title}</b><small>${subt}</small></span>${pill}</a>`;
+      $('#rcOverview').innerHTML =
+        (visible.length ? visible.map((r) => row('#/resolutions/drafts', RC_ICON.doc, esc(resLabel(r)), esc(r.title), pillS(RES_STATUS[r.status] || ['', '']))).join('')
+          : row('#/resolutions/drafts', RC_ICON.doc, 'Draft resolutions', 'No drafts submitted yet', pillS(['Awaiting submission', 'wait']))) +
+        row('#/resolutions/amendments', RC_ICON.amend, 'Amendments', admin ? 'Submitted modifications' : 'Your submitted modifications', pillS(pend ? [pend + ' awaiting review', 'wait'] : [st.amendments.length + ' submitted', 'muted'])) +
+        row('#/resolutions/voting', RC_ICON.vote, admin ? 'Roll call and voting' : 'Voting', st.meta.open ? esc(st.meta.open.label) : 'In favour, against or abstention', pillS(st.meta.open ? ['Voting open', 'live'] : ['No vote open', 'muted'])) +
+        row('#/resolutions/records', RC_ICON.rec, 'Voting records', 'Final outcome of the Council', pillS([st.records.length + (st.records.length === 1 ? ' vote' : ' votes'), 'muted']));
+    }
+
+    /* ----- forms (drawn once, so typing is never interrupted) ----- */
+    function countryChecks(name, skip) {
+      return `<div class="rc-checks">${ROSTER.filter((c) => c.id !== skip).map((c) => `<label><input type="checkbox" name="${name}" value="${c.id}"> ${flag(c.iso)}${esc(c.short)}</label>`).join('')}</div>`;
+    }
+    function drawForm() {
+      const box = admin && tab === 'voting' ? $('#rcSettings') : $('#rcForm');
+      if (admin) {
+        if (tab === 'voting') {
+          box.innerHTML = `<div class="panel"><h2>Settings</h2><div class="form-grid">
+            <div><label class="f">Session name</label><input class="input" id="mTitle" value="${esc(st.meta.title)}"></div>
+            <div><label class="f">Document code before the number</label><input class="input" id="mPrefix" value="${esc(st.meta.prefix)}"></div>
+            <div><label class="f">Votes in favour needed to adopt</label><input class="input" id="mThr" type="number" min="1" max="${ROSTER.length}" value="${esc(st.meta.threshold)}"></div></div>
+            <label class="rc-toggle"><input type="checkbox" id="mHome" ${st.meta.showHome !== false ? 'checked' : ''}> Show the Resolution Centre button on Home for delegates</label>
+            <div class="rc-actions"><button class="btn btn-gold btn-sm" id="mSave">Save settings</button><button class="btn btn-danger btn-sm" id="mReset">Clear everything for a new mock session</button></div>
+            <p class="hint">A draft resolution fails if any permanent member votes against it. Amendments have no veto.</p></div>`;
+          $('#mSave').onclick = async () => {
+            try { await rcApi('meta', { title: $('#mTitle').value, prefix: $('#mPrefix').value, threshold: Number($('#mThr').value), showHome: $('#mHome').checked }); toast('Settings saved'); refresh(true); } catch (e) { toast(e.message); }
+          };
+          $('#mReset').onclick = async (ev) => {
+            const b = ev.currentTarget;
+            if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'This deletes all drafts, amendments, roll call and records. Press again to confirm'; return; }
+            try { await rcApi('reset', { confirm: 'CLEAR' }); toast('Resolution Centre cleared'); b.dataset.sure = ''; b.textContent = 'Clear everything for a new mock session'; refresh(true); } catch (e) { toast(e.message); }
+          };
+        } else box.innerHTML = '';
+        return;
+      }
+      if (tab === 'drafts') {
+        box.innerHTML = `<form class="panel" id="resForm"><h2>Submit a draft resolution</h2>
+          <p class="sub">Every delegation can read a draft once it is submitted. The Presidency approves it and gives it its official number.</p>
+          <div class="field"><label class="f">Title</label><input class="input" id="rTitle" maxlength="200" required placeholder="Write..."></div>
+          <div class="field" style="margin-top:10px"><label class="f">Co-submitters</label><p class="hint" style="margin:0 0 6px">${esc(country(me).short)} is the main submitter. Tick the delegations writing it with you.</p>${countryChecks('spons', me)}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Signatories</label><p class="hint" style="margin:0 0 6px">Delegations that want it debated, without writing it.</p>${countryChecks('sigs', me)}</div>
+          <div class="form-grid" style="margin-top:10px">
+            <div><label class="f">Upload the document</label><label class="btn btn-ghost btn-sm file-btn">${I.paperclip} <span id="rFileLbl">Choose PDF or Word</span><input type="file" id="rFile" accept=".pdf,.doc,.docx" hidden></label></div>
+            <div><label class="f">Or paste a link</label><input class="input" id="rLink" placeholder="https://docs.google.com/..."></div></div>
+          <div class="field" style="margin-top:10px"><label class="f">Note for the Presidency (optional)</label><input class="input" id="rNote" maxlength="600" placeholder="Write..."></div>
+          <button class="btn btn-gold" type="submit" id="rBtn" style="margin-top:12px">Submit draft resolution</button></form>`;
+        const fi = $('#rFile');
+        fi.onchange = () => { $('#rFileLbl').textContent = fi.files[0] ? fi.files[0].name : 'Choose PDF or Word'; };
+        $('#resForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('#rBtn'); btn.disabled = true;
+          try {
+            let file = null;
+            if (fi.files[0]) { btn.textContent = 'Uploading...'; file = await uploadDoc(fi.files[0]); }
+            const link = $('#rLink').value.trim();
+            if (!file && !link) throw new Error('Attach the document or paste a link to it.');
+            if (link && !/^https:\/\//i.test(link)) throw new Error('The link must start with https://');
+            btn.textContent = 'Submitting...';
+            await rcApi('submitRes', { title: $('#rTitle').value, link, file, note: $('#rNote').value,
+              sponsors: $$('input[name="spons"]:checked').map((x) => x.value), signatories: $$('input[name="sigs"]:checked').map((x) => x.value) });
+            $('#resForm').reset(); $('#rFileLbl').textContent = 'Choose PDF or Word';
+            toast('Draft resolution submitted'); refresh(true);
+          } catch (err) { toast(err.message); }
+          finally { btn.disabled = false; btn.textContent = 'Submit draft resolution'; }
+        };
+      } else if (tab === 'amendments') {
+        const opts = approved();
+        box.innerHTML = `<form class="panel" id="amdForm"><h2>Submit an amendment</h2>
+          <p class="sub">Only your delegation and the Presidency can see your amendments. The Presidency checks with the submitters whether it is friendly or unfriendly.</p>
+          ${opts.length ? `<div class="form-grid"><div><label class="f">Draft resolution</label><select class="input" id="aRes" required>${opts.map((r) => `<option value="${r.id}">${esc(resLabel(r))}, ${esc(r.title)}</option>`).join('')}</select></div>
+            <div><label class="f">Type</label><select class="input" id="aKind">${Object.entries(AMD_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+            <div><label class="f">Operative clause</label><input class="input" id="aClause" maxlength="40" placeholder="For example 3 or 4(b)"></div></div>
+          <div class="field" style="margin-top:10px"><label class="f">Amendment text</label><textarea class="input" id="aText" rows="4" maxlength="3000" required placeholder="Write the new wording, or what should be removed"></textarea></div>
+          <button class="btn btn-gold" type="submit" id="aBtn" style="margin-top:12px">Send to the Presidency</button>`
+          : '<div class="empty">Amendments open once the Presidency approves a draft resolution.</div>'}</form>`;
+        if (opts.length) $('#amdForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('#aBtn'); btn.disabled = true;
+          try {
+            await rcApi('submitAmend', { resId: $('#aRes').value, kind: $('#aKind').value, clause: $('#aClause').value, text: $('#aText').value });
+            $('#aText').value = ''; $('#aClause').value = ''; toast('Amendment sent to the Presidency'); refresh(true);
+          } catch (err) { toast(err.message); }
+          finally { btn.disabled = false; }
+        };
+      } else box.innerHTML = '';
+    }
+
+    /* ----- live lists (redrawn on every refresh) ----- */
+    const docBtns = (r) => `${r.file ? `<a class="pill" href="${esc(r.file.url)}" target="_blank" rel="noopener">${I.dl} ${esc(r.file.name || 'Document')}</a>` : ''}${r.link ? `<a class="pill" href="${esc(r.link)}" target="_blank" rel="noopener">${I.arrow} Open link</a>` : ''}`;
+    function listDrafts() {
+      const list = st.resolutions.slice().sort((a, b) => (a.code && b.code ? a.code.localeCompare(b.code, undefined, { numeric: true }) : a.code ? -1 : b.code ? 1 : a.at - b.at));
+      if (!list.length) return '<div class="empty">No draft resolutions yet.</div>';
+      return list.map((r) => `<article class="panel rc-item">
+        <div class="rc-item-head"><div><div class="rc-code">${esc(resLabel(r))}</div><h3>${esc(r.title)}</h3></div>${pillS(RES_STATUS[r.status] || ['', ''])}</div>
+        <div class="rc-meta"><span>Submitted by</span>${flagList(r.sponsors)}</div>
+        ${(r.signatories || []).length ? `<div class="rc-meta"><span>Signatories</span>${flagList(r.signatories)}</div>` : ''}
+        <div class="docs-inline">${docBtns(r)}</div>
+        ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Presidency.</b> ${esc(r.note)}</p>` : ''}
+        ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Presidency.</b> ${esc(r.comment)}</p>` : ''}
+        <small class="muted">Submitted ${fmtTime(r.at)}</small>
+        ${admin ? `<div class="rc-actions">
+            ${r.status === 'pending' || r.status === 'returned' ? `<input class="input rc-comment" data-comment="${r.id}" placeholder="Comment for the submitters (optional)"><button class="btn btn-gold btn-sm" data-rev="${r.id}" data-d="approve">Approve</button>${r.status === 'pending' ? `<button class="btn btn-ghost btn-sm" data-rev="${r.id}" data-d="return">Return to submitters</button>` : ''}` : ''}
+            ${r.status === 'approved' && !st.meta.open ? `<button class="btn btn-primary btn-sm" data-open="res:${r.id}">Put to a vote</button>` : ''}
+            <button class="btn btn-danger btn-sm" data-delres="${r.id}">Delete</button></div>`
+          : r.by === me && r.status === 'pending' ? `<div class="rc-actions"><button class="btn btn-danger btn-sm" data-delres="${r.id}">Withdraw</button></div>` : ''}
+      </article>`).join('');
+    }
+    function listAmendments() {
+      const list = st.amendments.slice().reverse();
+      if (!list.length) return `<div class="empty">${admin ? 'No amendments yet.' : 'You have not sent any amendments.'}</div>`;
+      return list.map((a) => `<article class="panel rc-item">
+        <div class="rc-item-head"><div><div class="rc-code">${esc(a.resCode || 'Draft')}${a.clause ? ', operative clause ' + esc(a.clause) : ''}</div><h3>${esc(AMD_KIND[a.kind] || 'Amendment')}</h3></div>${pillS(AMD_STATUS[a.status] || ['', ''])}</div>
+        ${admin ? `<div class="rc-meta"><span>From</span>${flagList([a.by])}</div>` : ''}
+        <p class="rc-text">${esc(a.text)}</p><small class="muted">Sent ${fmtTime(a.at)}</small>
+        ${admin ? `<div class="rc-actions">
+            ${['pending', 'friendly', 'unfriendly', 'disallowed'].includes(a.status) ? `<button class="btn btn-gold btn-sm" data-amd="${a.id}" data-d="friendly" ${a.status === 'friendly' ? 'disabled' : ''}>Friendly</button><button class="btn btn-ghost btn-sm" data-amd="${a.id}" data-d="unfriendly" ${a.status === 'unfriendly' ? 'disabled' : ''}>Unfriendly</button><button class="btn btn-ghost btn-sm" data-amd="${a.id}" data-d="disallowed" ${a.status === 'disallowed' ? 'disabled' : ''}>Disallow</button>` : ''}
+            ${a.status === 'unfriendly' && !st.meta.open ? `<button class="btn btn-primary btn-sm" data-open="amd:${a.id}">Put to a vote</button>` : ''}
+            <button class="btn btn-danger btn-sm" data-delamd="${a.id}">Delete</button></div>`
+          : a.status === 'pending' ? `<div class="rc-actions"><button class="btn btn-danger btn-sm" data-delamd="${a.id}">Withdraw</button></div>` : ''}
+      </article>`).join('');
+    }
+    function listVoting() {
+      const open = st.meta.open;
+      if (admin) {
+        const votes = st.votes || {};
+        const roll = st.roll || {};
+        const n = (c) => Object.values(votes).filter((v) => v === c).length;
+        const rollRows = ROSTER.map((c) => `<tr><td>${flag(c.iso)}<b>${esc(c.short)}</b></td><td><div class="rc-seg">${['present', 'voting', 'absent'].map((s) => `<button type="button" class="${roll[c.id] === s ? 'on ' + s : ''}" data-roll="${c.id}" data-s="${s}">${ROLL_LBL[s]}</button>`).join('')}</div></td>${open ? `<td>${votes[c.id] ? `<span class="rc-vote ${votes[c.id]}">${VOTE_LBL[votes[c.id]]}</span>` : '<span class="muted">Waiting</span>'}</td>` : ''}</tr>`).join('');
+        const items = [...approved().map((r) => ['res:' + r.id, resLabel(r) + ', ' + r.title]), ...st.amendments.filter((a) => a.status === 'unfriendly').map((a) => ['amd:' + a.id, 'Amendment to ' + (a.resCode || 'draft') + (a.clause ? ', clause ' + a.clause : '') + ' from ' + country(a.by).short])];
+        return `${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(open.label)}</h3></div>${pillS(['Live', 'live'])}</div>
+            <div class="rc-tally"><span><b>${n('for')}</b> in favour</span><span><b>${n('against')}</b> against</span><span><b>${n('abstain')}</b> abstentions</span><span><b>${Object.keys(votes).length}</b> of ${ROSTER.length} voted</span></div>
+            <div class="rc-actions"><button class="btn btn-gold btn-sm" id="closeVote">Close the vote and record the result</button><button class="btn btn-ghost btn-sm" id="cancelVote">Cancel this vote</button></div></div>`
+          : `<div class="panel"><h2>Put something to a vote</h2>${items.length ? `<div class="rc-actions">${items.map(([k, t]) => `<button class="btn btn-primary btn-sm" data-open="${k}">${esc(t)}</button>`).join('')}</div>` : '<p class="sub" style="margin:0">Approve a draft resolution, or mark an amendment as unfriendly, to put it to a vote.</p>'}</div>`}
+          <div class="panel"><div class="sheet-head"><h2>Roll call</h2><div class="rc-actions" style="margin:0"><button class="btn btn-ghost btn-sm" data-rollall="present">Everyone present</button><button class="btn btn-ghost btn-sm" data-rollall="">Clear roll call</button></div></div>
+          <p class="sub">Present delegations can vote in favour, against or abstain. Present and voting delegations cannot abstain. Absent delegations cannot vote.</p>
+          <div class="table-wrap"><table class="t"><thead><tr><th>Delegation</th><th>Roll call</th>${open ? '<th>Vote</th>' : ''}</tr></thead><tbody>${rollRows}</tbody></table></div></div>`;
+      }
+      const my = (st.roll || {})[me] || '';
+      const mine = (st.votes || {})[me] || '';
+      const canVote = my === 'present' || my === 'voting';
+      return `<div class="panel"><h2>Your roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Presidency has not taken the roll call yet.' : ''}</p></div>
+        ${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(open.label)}</h3></div>${pillS(['Live', 'live'])}</div>
+          <div class="rc-ballot">${['for', 'against', 'abstain'].map((c) => { const off = !canVote || (c === 'abstain' && my === 'voting'); return `<button type="button" class="rc-cast ${c}${mine === c ? ' on' : ''}" data-cast="${c}" ${off ? 'disabled' : ''}>${VOTE_LBL[c]}</button>`; }).join('')}</div>
+          <p class="hint">${mine ? `Your vote: <b>${VOTE_LBL[mine]}</b>. You can change it until the Presidency closes the vote. Only the Presidency sees how each delegation voted.` : canVote ? 'Only the Presidency sees how each delegation voted.' : 'You can vote once the Presidency marks you as present.'}</p></div>`
+          : '<div class="empty">No vote is open right now. This page updates on its own when the Presidency opens one.</div>'}`;
+    }
+    function listRecords() {
+      if (!st.records.length) return '<div class="empty">No votes have been taken yet.</div>';
+      return st.records.slice().reverse().map((r) => `<article class="panel rc-item">
+        <div class="rc-item-head"><div><div class="rc-code">${r.type === 'res' ? 'Draft resolution' : 'Amendment'}</div><h3>${esc(r.label)}</h3></div>${pillS(r.passed ? ['Adopted', 'ok'] : ['Not adopted', 'bad'])}</div>
+        <div class="rc-tally"><span><b>${r.for}</b> in favour</span><span><b>${r.against}</b> against</span><span><b>${r.abstain}</b> abstentions</span><span><b>${r.notVoting}</b> not voting</span></div>
+        <p class="hint" style="margin:6px 0 0">${r.veto ? 'A permanent member voted against, so the draft was not adopted. ' : ''}${r.threshold} votes in favour were needed. Recorded ${fmtTime(r.at)}.${!admin && r.mine ? ` Your vote: <b>${esc(VOTE_LBL[r.mine] || r.mine)}</b>.` : ''}</p>
+        ${admin && r.byCountry ? `<div class="rc-breakdown">${ROSTER.map((c) => `<span>${flag(c.iso)}${esc(c.short)} <b class="rc-vote ${esc(r.byCountry[c.id] || '')}">${esc(VOTE_LBL[r.byCountry[c.id]] || r.byCountry[c.id] || '')}</b></span>`).join('')}</div>` : ''}
+      </article>`).join('');
+    }
+
+    function drawList() {
+      const box = $('#rcList');
+      box.innerHTML = tab === 'drafts' ? listDrafts() : tab === 'amendments' ? listAmendments() : tab === 'voting' ? listVoting() : listRecords();
+      const act = (fn) => async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await fn(b); refresh(true); } catch (e) { toast(e.message); b.disabled = false; } };
+      $$('[data-rev]', box).forEach((b) => b.onclick = act((x) => rcApi('reviewRes', { id: x.dataset.rev, decision: x.dataset.d, comment: ($(`[data-comment="${x.dataset.rev}"]`, box) || {}).value || '' })));
+      $$('[data-amd]', box).forEach((b) => b.onclick = act((x) => rcApi('reviewAmend', { id: x.dataset.amd, decision: x.dataset.d })));
+      $$('[data-open]', box).forEach((b) => b.onclick = act((x) => { const [type, id] = x.dataset.open.split(':'); return rcApi('openVote', { type, id }); }));
+      $$('[data-roll]', box).forEach((b) => b.onclick = act((x) => rcApi('roll', { country: x.dataset.roll, status: x.classList.contains('on') ? '' : x.dataset.s })));
+      $$('[data-rollall]', box).forEach((b) => b.onclick = act((x) => rcApi('roll', { country: '*', status: x.dataset.rollall })));
+      $$('[data-cast]', box).forEach((b) => b.onclick = act((x) => rcApi('vote', { choice: x.dataset.cast })));
+      const two = (sel, key, action, word) => $$(sel, box).forEach((b) => b.onclick = async () => {
+        if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirm ' + word; return; }
+        try { await rcApi(action, { id: b.dataset[key] }); refresh(true); } catch (e) { toast(e.message); }
+      });
+      two('[data-delres]', 'delres', 'withdrawRes', admin ? 'delete' : 'withdraw');
+      two('[data-delamd]', 'delamd', 'withdrawAmend', admin ? 'delete' : 'withdraw');
+      if ($('#closeVote')) $('#closeVote').onclick = act(() => rcApi('closeVote'));
+      if ($('#cancelVote')) $('#cancelVote').onclick = act(() => rcApi('cancelVote'));
+    }
+
+    let formKey = '';
+    async function refresh(force) {
+      if (app !== myApp || !document.body.contains($('#rcList'))) { clearInterval(timer); return; }
+      const box = $('#rcList');
+      if (!force && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+      try { await load(); } catch (e) { if (e.status === 401) { clearInterval(timer); logout(true); } return; }
+      if (app !== myApp) return;
+      drawOverview();
+      // the forms only change when the list of approved drafts changes, so typing is never lost
+      const k = tab + '|' + approved().map((r) => r.id + r.code).join(',') + '|' + (admin && tab === 'voting' ? JSON.stringify(st.meta) : '');
+      if (k !== formKey && !(($('#rcForm').contains(document.activeElement) || $('#rcSettings').contains(document.activeElement)) && !force)) { formKey = k; drawForm(); }
+      drawList();
+    }
+    const timer = setInterval(() => { if (!document.hidden) refresh(false); }, 5000);
+    window.addEventListener('hashchange', () => clearInterval(timer), { once: true });
+    formKey = tab + '|' + approved().map((r) => r.id + r.code).join(',') + '|' + (admin && tab === 'voting' ? JSON.stringify(st.meta) : '');
+    drawOverview(); drawForm(); drawList();
+  }
+
   /* ---------------- router ---------------- */
   async function render() {
     if (!ROSTER.length) { try { ROSTER = await (await fetch('js/roster.json')).json(); } catch { ROSTER = []; } }
     const fresh = app.cloneNode(false); app.replaceWith(fresh); app = fresh; // drop old listeners
     if (!session) return viewLogin();
     const [, route = '', sub] = (location.hash || '#/').split('/');
-    const views = { '': viewHome, documents: viewDocuments, procedure: viewProcedure, sessions: viewSessions, contacts: viewContacts, notes: viewNotes, presidency: viewPresidency };
+    const views = { '': viewHome, documents: viewDocuments, procedure: viewProcedure, sessions: viewSessions, contacts: viewContacts, notes: viewNotes, presidency: viewPresidency, resolutions: viewRC };
     const fn = views[route] || viewHome;
     await fn(sub);
     $('#logoutBtn') && ($('#logoutBtn').onclick = () => logout(false));

@@ -18,11 +18,17 @@ http.createServer(async (req, res) => {
   for await (const c of req) parts.push(c);
   const rawBuf = Buffer.concat(parts); const raw = rawBuf.toString('utf8');
   if (url.pathname === '/__kv') {
-    const [cmd, key, val] = JSON.parse(raw);
+    const [cmd, key, val, val2] = JSON.parse(raw);
     let result = null;
+    const h = () => { if (!(mem.get(key) instanceof Map)) mem.set(key, new Map()); return mem.get(key); };
     if (cmd === 'GET') result = mem.has(key) ? mem.get(key) : null;
     if (cmd === 'SET') { mem.set(key, val); result = 'OK'; }
     if (cmd === 'DEL') { result = mem.delete(key) ? 1 : 0; }
+    if (cmd === 'INCR') { const n = Number(mem.get(key) || 0) + 1; mem.set(key, String(n)); result = n; }
+    if (cmd === 'HSET') { h().set(val, val2); result = 1; }
+    if (cmd === 'HGET') { result = mem.get(key) instanceof Map && mem.get(key).has(val) ? mem.get(key).get(val) : null; }
+    if (cmd === 'HDEL') { result = mem.get(key) instanceof Map && mem.get(key).delete(val) ? 1 : 0; }
+    if (cmd === 'HGETALL') { result = mem.get(key) instanceof Map ? [...mem.get(key)].flat() : []; }
     res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ result }));
   }
   if (url.pathname.startsWith('/api/')) {

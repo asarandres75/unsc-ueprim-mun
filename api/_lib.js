@@ -71,6 +71,6 @@ function send(res, status, data) {
 }
 
 module.exports = {
-  PRESIDENCY_CODE, hasStorage, getJSON, setJSON, del,
+  PRESIDENCY_CODE, hasStorage, kv, getJSON, setJSON, del,
   sign, verify, userFrom, hashPin, safeEqual, readBody, send,
 };

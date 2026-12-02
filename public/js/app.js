@@ -735,7 +735,7 @@
     const myApp = app;
     app.innerHTML = shell(`
       <section class="rc-head"><img class="bgem" src="assets/emblem-light.png" alt="">
-        <div class="k">Security Council</div><h1>Formal Session</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
+        <h1>Formal Session</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
       ${isAdmin() ? `<div class="rc-viewas"><label for="rcAs">Viewing as</label><select class="input" id="rcAs"><option value="">Presidency</option>${ROSTER.map((c) => `<option value="${c.id}" ${c.id === rcAs ? 'selected' : ''}>${esc(c.short)}</option>`).join('')}</select>${rcAs ? `<span>You see exactly what ${esc(country(rcAs).short)} sees, and anything you do here is done as ${esc(country(rcAs).short)}.</span>` : '<span>Pick a delegation to try the delegate side before delegations can.</span>'}</div>` : ''}
       <div class="rc-card" id="rcOverview"><p class="muted" style="padding:18px">Loading...</p></div>
       <div class="tabs rc-tabs">${[['drafts', 'Draft resolutions'], ['amendments', 'Amendments'], ['voting', admin ? 'Roll call and voting' : 'Voting'], ['records', 'Voting records']].map(([k, t]) => `<a href="#/resolutions/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>

@@ -102,7 +102,7 @@ window.SITE = {
       ['Point of Personal Privilege', 'For a personal discomfort that affects your participation, such as not being able to hear the speaker.', '“Point of Personal Privilege: could the speaker please raise their voice?”'],
       ['Point of Parliamentary Inquiry', 'A question to the Chair about the rules of procedure, for example which motion is on the floor. It cannot interrupt a speaker.', '“Point of Parliamentary Inquiry: is the Council voting on Draft Resolution A or B?”'],
       ['Point of Information', 'A question of up to 45 seconds to the previous speaker, mostly after speeches and during debate. If the question challenges someone’s sources, the Fact-Checker reviews them and reports to the Chair, who tells the Council the result.', '“Point of Information: does the delegation have evidence to support that claim?”'],
-      ['Right of Reply', 'For when your delegation has been directly offended or your country’s integrity attacked. Raise your placard and ask for it out loud after the speech ends, never during it. If the Chair accepts, you get 45 seconds, and each delegation gets only one reply per exchange.', ''],
+      ['Right of Reply', 'For when the delegation has been directly offended or your country’s integrity attacked. Raise your placard and ask for it out loud after the speech ends, never during it. If the Chair accepts, you get 45 seconds, and each delegation gets only one reply per exchange.', ''],
       ['Right of Rejoinder', 'Lets the delegation that received a Right of Reply answer one final time, only if the Chair allows it. It lasts 30 seconds and closes the exchange.', ''],
     ],
     motions: [

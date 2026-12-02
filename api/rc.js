@@ -1,4 +1,4 @@
-// Resolution Centre for mock sessions: draft resolutions, amendments, roll call and voting.
+// Formal Session for mock sessions: draft resolutions, amendments, roll call and voting.
 // Each collection is a Redis hash so that delegates acting at the same time never overwrite each other.
 // Delegates only receive what they are allowed to see: every draft resolution that is not returned,
 // but only their own amendments, their own roll call status and their own vote.
@@ -6,6 +6,8 @@ const L = require('./_lib');
 const ROSTER = require('../public/js/roster.json');
 
 const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
+// Delegations get in from Monday 7 December 2026, midnight in Ecuador. The Presidency can always get in.
+const OPENS_AT = Date.parse('2026-12-07T00:00:00-05:00');
 const K = {
   res: 'unsc:rc:res', amd: 'unsc:rc:amd', roll: 'unsc:rc:roll', votes: 'unsc:rc:votes',
   rec: 'unsc:rc:rec', meta: 'unsc:rc:meta', counter: 'unsc:rc:counter',
@@ -54,16 +56,21 @@ function cleanLink(u) {
 module.exports = async (req, res) => {
   const user = L.userFrom(req);
   if (!user) return L.send(res, 401, { error: 'Please sign in again.' });
-  if (!L.hasStorage()) return L.send(res, 503, { error: 'The Resolution Centre needs the online database.' });
-  const admin = user.role === 'presidency';
-  const me = user.id;
+  if (!L.hasStorage()) return L.send(res, 503, { error: 'The Formal Session needs the online database.' });
+  // The Presidency can act as a delegation to try the delegate side ("Viewing as").
+  const asC = String((req.query && req.query.as) || '');
+  const preview = user.role === 'presidency' && isCountry(asC);
+  const admin = user.role === 'presidency' && !preview;
+  const me = preview ? asC : user.id;
   const action = String((req.query && req.query.action) || '');
+  const locked = Date.now() < OPENS_AT;
 
   try {
     if (req.method === 'GET' && action === 'meta') {
       const m = await getMeta();
-      return L.send(res, 200, { value: { title: m.title, showHome: m.showHome, voting: Boolean(m.open) } });
+      return L.send(res, 200, { value: { title: m.title, showHome: m.showHome, voting: Boolean(m.open), locked } });
     }
+    if (locked && user.role !== 'presidency') return L.send(res, 403, { error: 'The Formal Session opens for delegations on Monday, December 7.' });
 
     if (req.method === 'GET') {
       const [meta, resAll, amdAll, roll, votes, recAll] = await Promise.all([
@@ -92,9 +99,14 @@ module.exports = async (req, res) => {
       const file = cleanFile(b.file); const link = cleanLink(b.link);
       if (!title) return L.send(res, 400, { error: 'Give the draft resolution a title.' });
       if (!file && !link) return L.send(res, 400, { error: 'Attach the document or paste a link to it (it must start with https://).' });
-      const sponsors = [me, ...(Array.isArray(b.sponsors) ? b.sponsors : []).filter((c) => isCountry(c) && c !== me)].slice(0, 10);
-      const signatories = (Array.isArray(b.signatories) ? b.signatories : []).filter((c) => isCountry(c) && !sponsors.includes(c)).slice(0, 10);
-      const r = { id: uid(), title, sponsors, signatories, file, link, note: str(b.note, 600), by: me, status: 'pending', code: '', comment: '', at: Date.now() };
+      const pick = (v) => [...new Set((Array.isArray(v) ? v : []).filter(isCountry))];
+      const sponsors = pick(b.submitters);
+      const cosponsors = pick(b.cosubmitters).filter((c) => !sponsors.includes(c));
+      const signatories = pick(b.signatories).filter((c) => !sponsors.includes(c) && !cosponsors.includes(c));
+      if (!sponsors.length) return L.send(res, 400, { error: 'Choose at least one submitter.' });
+      if (sponsors.length > 2) return L.send(res, 400, { error: 'A draft can have at most 2 submitters.' });
+      if (cosponsors.length > 3) return L.send(res, 400, { error: 'A draft can have at most 3 co-submitters.' });
+      const r = { id: uid(), title, sponsors, cosponsors, signatories, file, link, note: str(b.note, 600), by: me, status: 'pending', code: '', comment: '', at: Date.now() };
       await hset(K.res, r.id, r);
       return L.send(res, 200, { ok: true, value: r });
     }
@@ -189,10 +201,10 @@ module.exports = async (req, res) => {
       const meta = await getMeta();
       if (!meta.open) return L.send(res, 409, { error: 'There is no vote open right now.' });
       const status = await L.kv(['HGET', K.roll, me]);
-      if (status !== 'present' && status !== 'voting') return L.send(res, 403, { error: 'Your delegation is not on the roll call as present, so it cannot vote. Tell the Presidency.' });
+      if (status !== 'present' && status !== 'voting') return L.send(res, 403, { error: 'The delegation is not on the roll call as present, so it cannot vote. Tell the Presidency.' });
       const c = String(b.choice || '');
       if (!['for', 'against', 'abstain'].includes(c)) return L.send(res, 400, { error: 'Pick in favour, against or abstention.' });
-      if (c === 'abstain' && status === 'voting') return L.send(res, 403, { error: 'Your delegation is present and voting, so it cannot abstain.' });
+      if (c === 'abstain' && status === 'voting') return L.send(res, 403, { error: 'The delegation is present and voting, so it cannot abstain.' });
       await L.kv(['HSET', K.votes, me, c]);
       return L.send(res, 200, { ok: true });
     }
@@ -235,7 +247,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'reset') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency can clear the Resolution Centre.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Presidency can clear the Formal Session.' });
       if (b.confirm !== 'CLEAR') return L.send(res, 400, { error: 'Confirm first.' });
       const meta = await getMeta();
       for (const k of [K.res, K.amd, K.roll, K.votes, K.rec, K.counter]) await L.kv(['DEL', k]);

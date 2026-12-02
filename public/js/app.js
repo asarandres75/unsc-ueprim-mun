@@ -105,7 +105,7 @@
           <div class="who"><span class="chip-user">${av}<span>${esc(u.role === 'delegate' ? u.short : u.name)}</span></span><button class="linkbtn" id="logoutBtn">Sign out</button></div>
         </nav>
       </div></header>
-      <main>${!store.online() && isAdmin() ? `<div class="banner"><div><b>The online database is not connected.</b> Changes are being saved in this browser only.</div></div>` : ''}${inner}</main>
+      <main>${!store.online() && isAdmin() ? `<div class="banner"><div><b>The online database is not connected:</b> Changes are being saved in this browser only.</div></div>` : ''}${inner}</main>
       <footer class="site-foot"><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></footer>`;
   }
   function pageHead(kicker, title, right = '') {
@@ -158,13 +158,16 @@
     const fields = () => {
       $('#roleFields').innerHTML = role === 'delegate' ? `
         <div class="field"><label class="f" for="country">Delegation</label>
-          <select class="input" id="country" required><option value="">Choose your delegation</option>${opts}</select></div>
+          <select class="input" id="country" required><option value="">Choose the delegation</option>${opts}</select></div>
         <div class="field"><label class="f" for="pin">PIN</label>
           <input class="input" id="pin" type="password" required minlength="4" autocomplete="current-password" placeholder="Enter PIN"></div>` : `
+        <div class="field"><label class="f" for="seat">Seat</label>
+          <select class="input" id="seat"><option>Chair</option><option>Co-Chair</option></select></div>
         <div class="field"><label class="f" for="code">Code</label>
           <input class="input" id="code" type="password" required autocomplete="off" placeholder="Enter code"></div>`;
       const saved = ls.get('unsc.lastCountry', '');
       if (role === 'delegate' && saved && ROSTER.some((c) => c.id === saved)) $('#country').value = saved;
+      if (role === 'presidency' && ls.get('unsc.lastSeat', '') === 'Co-Chair') $('#seat').value = 'Co-Chair';
     };
     fields();
     $$('.seg button').forEach((b) => b.addEventListener('click', () => {
@@ -177,7 +180,7 @@
       const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Checking...';
       const body = { role };
       if (role === 'delegate') { body.country = $('#country').value; body.pin = $('#pin').value; }
-      else { body.code = $('#code').value; }
+      else { body.code = $('#code').value; body.seat = $('#seat').value; ls.set('unsc.lastSeat', body.seat); }
       try {
         const j = await api('/api/login', { method: 'POST', body: JSON.stringify(body) });
         session = { token: j.token, user: j.user, storage: j.storage };
@@ -224,10 +227,10 @@
     if (app !== myApp) return;
     api('/api/rc?action=meta').then((j) => {
       const m = j.value || {};
-      if (app !== myApp || !$('#rcCta') || (!isAdmin() && m.showHome === false)) return;
-      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><small>${m.voting ? 'Voting open now' : 'Mock session'}</small><b>Resolution Centre</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
+      if (app !== myApp || !$('#rcCta') || (!isAdmin() && (m.showHome === false || m.locked))) return;
+      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><small>${m.voting ? 'Voting open now' : 'Mock session'}</small><b>Formal Session</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
     }).catch(() => {});
-    if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency.</b> ${esc(notice.announcement)}</div></div>`;
+    if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
     $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
     if (u.role === 'delegate') {
@@ -351,7 +354,7 @@
     let folder = 'all', sort = 'recent', q = '', tagFilter = '';
     const firstName = u.role === 'delegate' ? 'delegate of ' + country(u.id).short : u.name;
     app.innerHTML = shell(`
-      ${!store.online() ? '<div class="banner"><div><b>Notes are saved in this browser only right now.</b></div></div>' : ''}
+      ${!store.online() ? '<div class="banner"><div><b>Notes are saved in this browser only right now:</b></div></div>' : ''}
       <div class="notes-wrap">
         <aside class="notes-side" id="side"></aside>
         <section class="notes-main">
@@ -547,7 +550,7 @@
           <div class="panel"><h2>Running averages</h2>
             ${ranking.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Delegation</th><th>Average out of 40</th><th>Evaluations</th></tr></thead><tbody>${ranking.map((r, i) => `<tr><td>${i + 1}</td><td>${flag(r.c.iso)}${esc(r.c.short)}</td><td><b>${r.a}</b></td><td>${r.n}</td></tr>`).join('')}</tbody></table></div>` : '<p style="color:var(--ink-soft)">No evaluations yet.</p>'}</div>
           <div class="panel"><h2>All evaluations</h2><div class="table-wrap"><table class="t"><thead><tr><th>Delegation</th><th>Day and topic</th><th>Scores</th><th>Total</th><th>Notes</th><th></th></tr></thead><tbody>
-            ${list.length ? list.slice().sort((a, b) => ((parseFloat(b.day) || 0) - (parseFloat(a.day) || 0)) || (b.at - a.at)).map((e) => `<tr><td>${flag(country(e.country).iso)}${esc(country(e.country).short)}</td><td>${esc(e.day)}<br><small>${esc(e.topic)}</small></td><td><small>${CRITERIA.map(([k, t]) => t + ' ' + e.scores[k]).join(', ')}<br>Initiative ${esc(e.initiative)}, independence ${esc(e.independence)}</small></td><td><b>${e.total}</b>/40</td><td><small>${e.strengths ? '<b>Strengths.</b> ' + esc(e.strengths) + '<br>' : ''}${e.weaknesses ? '<b>Weaknesses.</b> ' + esc(e.weaknesses) + '<br>' : ''}${e.action ? '<b>Next.</b> ' + esc(e.action) : ''}<br>By ${esc(e.by)}</small></td><td><button class="btn btn-danger btn-sm" data-del="${e.id}">Remove</button></td></tr>`).join('') : '<tr><td colspan="6" style="color:var(--ink-soft)">Nothing here yet.</td></tr>'}</tbody></table></div></div>`;
+            ${list.length ? list.slice().sort((a, b) => ((parseFloat(b.day) || 0) - (parseFloat(a.day) || 0)) || (b.at - a.at)).map((e) => `<tr><td>${flag(country(e.country).iso)}${esc(country(e.country).short)}</td><td>${esc(e.day)}<br><small>${esc(e.topic)}</small></td><td><small>${CRITERIA.map(([k, t]) => t + ' ' + e.scores[k]).join(', ')}<br>Initiative ${esc(e.initiative)}, independence ${esc(e.independence)}</small></td><td><b>${e.total}</b>/40</td><td><small>${e.strengths ? '<b>Strengths:</b> ' + esc(e.strengths) + '<br>' : ''}${e.weaknesses ? '<b>Weaknesses:</b> ' + esc(e.weaknesses) + '<br>' : ''}${e.action ? '<b>Next:</b> ' + esc(e.action) : ''}<br>By ${esc(e.by)}</small></td><td><button class="btn btn-danger btn-sm" data-del="${e.id}">Remove</button></td></tr>`).join('') : '<tr><td colspan="6" style="color:var(--ink-soft)">Nothing here yet.</td></tr>'}</tbody></table></div></div>`;
         $('#ef').onsubmit = async (ev) => {
           ev.preventDefault();
           const scores = {}; $$('[data-k]', box).forEach((s) => scores[s.dataset.k] = Number(s.value));
@@ -697,7 +700,7 @@
     }
   }
 
-  /* ---------------- RESOLUTION CENTRE (mock sessions, temporary) ---------------- */
+  /* ---------------- FORMAL SESSION (mock sessions, temporary) ---------------- */
   const RC_ICON = {
     doc: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
     amend: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5"/><path d="M19 8v3"/><path d="m18.4 13.6 2 2L15 21h-2v-2z"/></svg>',
@@ -711,7 +714,9 @@
   const ROLL_LBL = { present: 'Present', voting: 'Present and voting', absent: 'Absent', '': 'Not marked yet' };
   const pillS = ([t, k]) => `<span class="rc-pill ${k}">${esc(t)}</span>`;
   const flagList = (ids) => (ids || []).map((id) => `<span class="rc-flag">${flag(country(id).iso)}${esc(country(id).short)}</span>`).join('');
-  const rcApi = (action, body) => api('/api/rc?action=' + action, { method: 'POST', body: JSON.stringify(body || {}) });
+  let rcAs = '';
+  const rcQ = () => (rcAs ? '&as=' + encodeURIComponent(rcAs) : '');
+  const rcApi = (action, body) => api('/api/rc?action=' + action + rcQ(), { method: 'POST', body: JSON.stringify(body || {}) });
 
   async function uploadDoc(f) {
     if (f.size > 4 * 1024 * 1024) throw new Error('That file is larger than 4 MB. Try compressing it first.');
@@ -723,18 +728,22 @@
 
   async function viewRC(sub) {
     const tab = ['drafts', 'amendments', 'voting', 'records'].includes(sub) ? sub : 'drafts';
-    const admin = isAdmin();
-    const me = session.user.id;
+    rcAs = isAdmin() ? ls.get('unsc.rcAs', '') : '';
+    if (rcAs && !ROSTER.some((c) => c.id === rcAs)) rcAs = '';
+    const admin = isAdmin() && !rcAs;
+    const me = rcAs || session.user.id;
     const myApp = app;
     app.innerHTML = shell(`
       <section class="rc-head"><img class="bgem" src="assets/emblem-light.png" alt="">
-        <div class="k">UEPRIM-MUN Security Council</div><h1>Resolution Centre</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
+        <div class="k">Security Council</div><h1>Formal Session</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
+      ${isAdmin() ? `<div class="rc-viewas"><label for="rcAs">Viewing as</label><select class="input" id="rcAs"><option value="">Presidency</option>${ROSTER.map((c) => `<option value="${c.id}" ${c.id === rcAs ? 'selected' : ''}>${esc(c.short)}</option>`).join('')}</select>${rcAs ? `<span>You see exactly what ${esc(country(rcAs).short)} sees, and anything you do here is done as ${esc(country(rcAs).short)}.</span>` : '<span>Pick a delegation to try the delegate side before delegations can.</span>'}</div>` : ''}
       <div class="rc-card" id="rcOverview"><p class="muted" style="padding:18px">Loading...</p></div>
       <div class="tabs rc-tabs">${[['drafts', 'Draft resolutions'], ['amendments', 'Amendments'], ['voting', admin ? 'Roll call and voting' : 'Voting'], ['records', 'Voting records']].map(([k, t]) => `<a href="#/resolutions/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="rcForm"></div><div id="rcList"></div><div id="rcSettings"></div>`, '#/resolutions');
 
+    if ($('#rcAs')) $('#rcAs').onchange = (e) => { ls.set('unsc.rcAs', e.target.value); render(); };
     let st = null;
-    const load = async () => { st = (await api('/api/rc')).value; return st; };
+    const load = async () => { st = (await api('/api/rc?x=1' + rcQ())).value; return st; };
     try { await load(); } catch (e) {
       if (app !== myApp) return;
       $('#rcOverview').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return;
@@ -758,8 +767,24 @@
     }
 
     /* ----- forms (drawn once, so typing is never interrupted) ----- */
-    function countryChecks(name, skip) {
-      return `<div class="rc-checks">${ROSTER.filter((c) => c.id !== skip).map((c) => `<label><input type="checkbox" name="${name}" value="${c.id}"> ${flag(c.iso)}${esc(c.short)}</label>`).join('')}</div>`;
+    function countryChecks(name) {
+      return `<div class="rc-checks">${ROSTER.map((c) => `<label><input type="checkbox" name="${name}" value="${c.id}"> ${flag(c.iso)}${esc(c.short)}</label>`).join('')}</div>`;
+    }
+    // each delegation can be in only one group, and submitters and co-submitters have a limit
+    function wireChecks(form) {
+      const LIMIT = { subs: 2, cosubs: 3, sigs: 99 };
+      const sync = () => {
+        const taken = {};
+        $$('input[type="checkbox"]:checked', form).forEach((x) => { taken[x.value] = x.name; });
+        $$('input[type="checkbox"]', form).forEach((x) => {
+          const full = !x.checked && $$(`input[name="${x.name}"]:checked`, form).length >= LIMIT[x.name];
+          const elsewhere = taken[x.value] && taken[x.value] !== x.name;
+          x.disabled = full || Boolean(elsewhere);
+          x.parentElement.classList.toggle('off', x.disabled);
+        });
+      };
+      $$('input[type="checkbox"]', form).forEach((x) => { x.onchange = sync; });
+      sync();
     }
     function drawForm() {
       const box = admin && tab === 'voting' ? $('#rcSettings') : $('#rcForm');
@@ -769,7 +794,7 @@
             <div><label class="f">Session name</label><input class="input" id="mTitle" value="${esc(st.meta.title)}"></div>
             <div><label class="f">Document code before the number</label><input class="input" id="mPrefix" value="${esc(st.meta.prefix)}"></div>
             <div><label class="f">Votes in favour needed to adopt</label><input class="input" id="mThr" type="number" min="1" max="${ROSTER.length}" value="${esc(st.meta.threshold)}"></div></div>
-            <label class="rc-toggle"><input type="checkbox" id="mHome" ${st.meta.showHome !== false ? 'checked' : ''}> Show the Resolution Centre button on Home for delegates</label>
+            <label class="rc-toggle"><input type="checkbox" id="mHome" ${st.meta.showHome !== false ? 'checked' : ''}> Show the Formal Session button on Home for delegates</label>
             <div class="rc-actions"><button class="btn btn-gold btn-sm" id="mSave">Save settings</button><button class="btn btn-danger btn-sm" id="mReset">Clear everything for a new mock session</button></div>
             <p class="hint">A draft resolution fails if any permanent member votes against it. Amendments have no veto.</p></div>`;
           $('#mSave').onclick = async () => {
@@ -778,22 +803,23 @@
           $('#mReset').onclick = async (ev) => {
             const b = ev.currentTarget;
             if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'This deletes all drafts, amendments, roll call and records. Press again to confirm'; return; }
-            try { await rcApi('reset', { confirm: 'CLEAR' }); toast('Resolution Centre cleared'); b.dataset.sure = ''; b.textContent = 'Clear everything for a new mock session'; refresh(true); } catch (e) { toast(e.message); }
+            try { await rcApi('reset', { confirm: 'CLEAR' }); toast('Formal Session cleared'); b.dataset.sure = ''; b.textContent = 'Clear everything for a new mock session'; refresh(true); } catch (e) { toast(e.message); }
           };
         } else box.innerHTML = '';
         return;
       }
       if (tab === 'drafts') {
         box.innerHTML = `<form class="panel" id="resForm"><h2>Submit a draft resolution</h2>
-          <p class="sub">Every delegation can read a draft once it is submitted. The Presidency approves it and gives it its official number.</p>
-          <div class="field"><label class="f">Title</label><input class="input" id="rTitle" maxlength="200" required placeholder="Write..."></div>
-          <div class="field" style="margin-top:10px"><label class="f">Co-submitters</label><p class="hint" style="margin:0 0 6px">${esc(country(me).short)} is the main submitter. Tick the delegations writing it with you.</p>${countryChecks('spons', me)}</div>
-          <div class="field" style="margin-top:10px"><label class="f">Signatories</label><p class="hint" style="margin:0 0 6px">Delegations that want it debated, without writing it.</p>${countryChecks('sigs', me)}</div>
+          <div class="field"><label class="f">Resolution Title</label><input class="input" id="rTitle" maxlength="200" required placeholder="Write..."></div>
+          <div class="field" style="margin-top:10px"><label class="f">Submitters</label><p class="hint" style="margin:0 0 6px">Up to 2 delegations.</p>${countryChecks('subs')}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Co-submitters</label><p class="hint" style="margin:0 0 6px">Up to 3 delegations.</p>${countryChecks('cosubs')}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Signatories</label><p class="hint" style="margin:0 0 6px">Delegations that want it debated, without writing it.</p>${countryChecks('sigs')}</div>
           <div class="form-grid" style="margin-top:10px">
             <div><label class="f">Upload the document</label><label class="btn btn-ghost btn-sm file-btn">${I.paperclip} <span id="rFileLbl">Choose PDF or Word</span><input type="file" id="rFile" accept=".pdf,.doc,.docx" hidden></label></div>
             <div><label class="f">Or paste a link</label><input class="input" id="rLink" placeholder="https://docs.google.com/..."></div></div>
           <div class="field" style="margin-top:10px"><label class="f">Note for the Presidency (optional)</label><input class="input" id="rNote" maxlength="600" placeholder="Write..."></div>
           <button class="btn btn-gold" type="submit" id="rBtn" style="margin-top:12px">Submit draft resolution</button></form>`;
+        wireChecks($('#resForm'));
         const fi = $('#rFile');
         fi.onchange = () => { $('#rFileLbl').textContent = fi.files[0] ? fi.files[0].name : 'Choose PDF or Word'; };
         $('#resForm').onsubmit = async (e) => {
@@ -803,12 +829,13 @@
             let file = null;
             if (fi.files[0]) { btn.textContent = 'Uploading...'; file = await uploadDoc(fi.files[0]); }
             const link = $('#rLink').value.trim();
+            if (!$$('input[name="subs"]:checked').length) throw new Error('Choose at least one submitter.');
             if (!file && !link) throw new Error('Attach the document or paste a link to it.');
             if (link && !/^https:\/\//i.test(link)) throw new Error('The link must start with https://');
             btn.textContent = 'Submitting...';
             await rcApi('submitRes', { title: $('#rTitle').value, link, file, note: $('#rNote').value,
-              sponsors: $$('input[name="spons"]:checked').map((x) => x.value), signatories: $$('input[name="sigs"]:checked').map((x) => x.value) });
-            $('#resForm').reset(); $('#rFileLbl').textContent = 'Choose PDF or Word';
+              submitters: $$('input[name="subs"]:checked').map((x) => x.value), cosubmitters: $$('input[name="cosubs"]:checked').map((x) => x.value), signatories: $$('input[name="sigs"]:checked').map((x) => x.value) });
+            $('#resForm').reset(); wireChecks($('#resForm')); $('#rFileLbl').textContent = 'Choose PDF or Word';
             toast('Draft resolution submitted'); refresh(true);
           } catch (err) { toast(err.message); }
           finally { btn.disabled = false; btn.textContent = 'Submit draft resolution'; }
@@ -816,7 +843,6 @@
       } else if (tab === 'amendments') {
         const opts = approved();
         box.innerHTML = `<form class="panel" id="amdForm"><h2>Submit an amendment</h2>
-          <p class="sub">Only your delegation and the Presidency can see your amendments. The Presidency checks with the submitters whether it is friendly or unfriendly.</p>
           ${opts.length ? `<div class="form-grid"><div><label class="f">Draft resolution</label><select class="input" id="aRes" required>${opts.map((r) => `<option value="${r.id}">${esc(resLabel(r))}, ${esc(r.title)}</option>`).join('')}</select></div>
             <div><label class="f">Type</label><select class="input" id="aKind">${Object.entries(AMD_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
             <div><label class="f">Operative clause</label><input class="input" id="aClause" maxlength="40" placeholder="For example 3 or 4(b)"></div></div>
@@ -842,11 +868,12 @@
       if (!list.length) return '<div class="empty">No draft resolutions yet.</div>';
       return list.map((r) => `<article class="panel rc-item">
         <div class="rc-item-head"><div><div class="rc-code">${esc(resLabel(r))}</div><h3>${esc(r.title)}</h3></div>${pillS(RES_STATUS[r.status] || ['', ''])}</div>
-        <div class="rc-meta"><span>Submitted by</span>${flagList(r.sponsors)}</div>
+        <div class="rc-meta"><span>Submitters</span>${flagList(r.sponsors)}</div>
+        ${(r.cosponsors || []).length ? `<div class="rc-meta"><span>Co-submitters</span>${flagList(r.cosponsors)}</div>` : ''}
         ${(r.signatories || []).length ? `<div class="rc-meta"><span>Signatories</span>${flagList(r.signatories)}</div>` : ''}
         <div class="docs-inline">${docBtns(r)}</div>
-        ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Presidency.</b> ${esc(r.note)}</p>` : ''}
-        ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Presidency.</b> ${esc(r.comment)}</p>` : ''}
+        ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Presidency:</b> ${esc(r.note)}</p>` : ''}
+        ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Presidency:</b> ${esc(r.comment)}</p>` : ''}
         <small class="muted">Submitted ${fmtTime(r.at)}</small>
         ${admin ? `<div class="rc-actions">
             ${r.status === 'pending' || r.status === 'returned' ? `<input class="input rc-comment" data-comment="${r.id}" placeholder="Comment for the submitters (optional)"><button class="btn btn-gold btn-sm" data-rev="${r.id}" data-d="approve">Approve</button>${r.status === 'pending' ? `<button class="btn btn-ghost btn-sm" data-rev="${r.id}" data-d="return">Return to submitters</button>` : ''}` : ''}
@@ -888,7 +915,7 @@
       const my = (st.roll || {})[me] || '';
       const mine = (st.votes || {})[me] || '';
       const canVote = my === 'present' || my === 'voting';
-      return `<div class="panel"><h2>Your roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Presidency has not taken the roll call yet.' : ''}</p></div>
+      return `<div class="panel"><h2>Roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Presidency has not taken the roll call yet.' : ''}</p></div>
         ${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(open.label)}</h3></div>${pillS(['Live', 'live'])}</div>
           <div class="rc-ballot">${['for', 'against', 'abstain'].map((c) => { const off = !canVote || (c === 'abstain' && my === 'voting'); return `<button type="button" class="rc-cast ${c}${mine === c ? ' on' : ''}" data-cast="${c}" ${off ? 'disabled' : ''}>${VOTE_LBL[c]}</button>`; }).join('')}</div>
           <p class="hint">${mine ? `Your vote: <b>${VOTE_LBL[mine]}</b>. You can change it until the Presidency closes the vote. Only the Presidency sees how each delegation voted.` : canVote ? 'Only the Presidency sees how each delegation voted.' : 'You can vote once the Presidency marks you as present.'}</p></div>`

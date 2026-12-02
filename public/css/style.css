@@ -480,3 +480,8 @@ table.t td { padding: 9px 8px; border-bottom: 1px solid #edf1f7; vertical-align:
   .rc-row .rc-pill { font-size: 11px; padding: 3px 8px; }
   .rc-ballot { grid-template-columns: 1fr; }
 }
+
+.rc-checks label.off { opacity: .45; cursor: not-allowed; }
+.rc-viewas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff8e8; border: 1px solid #ecd49b; border-top: 0; padding: 10px 20px; font-size: 13.5px; color: #6b4f10; }
+.rc-viewas label { font-weight: 700; }
+.rc-viewas select { width: auto; padding: 6px 10px; }

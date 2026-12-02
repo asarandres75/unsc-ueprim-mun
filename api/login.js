@@ -12,13 +12,14 @@ module.exports = async (req, res) => {
     if (!L.safeEqual((b.code || '').trim(), L.PRESIDENCY_CODE)) {
       return L.send(res, 401, { error: 'That Presidency code is not right.' });
     }
-    const user = { role: 'presidency', id: 'dais-presidency', name: 'Presidency', exp: Date.now() + 14 * DAY };
+    const seat = b.seat === 'Co-Chair' ? 'Co-Chair' : 'Chair';
+    const user = { role: 'presidency', id: 'dais-presidency', name: seat, exp: Date.now() + 14 * DAY };
     return L.send(res, 200, { token: L.sign(user), user, storage });
   }
 
   if (b.role === 'delegate') {
     const c = COUNTRIES.find((x) => x.id === b.country);
-    if (!c) return L.send(res, 400, { error: 'Choose your delegation first.' });
+    if (!c) return L.send(res, 400, { error: 'Choose the delegation first.' });
     const pin = String(b.pin || '').trim();
     if (pin.length < 4) return L.send(res, 400, { error: 'Your personal PIN needs at least 4 characters.' });
 

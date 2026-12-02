@@ -228,7 +228,7 @@
     api('/api/rc?action=meta').then((j) => {
       const m = j.value || {};
       if (app !== myApp || !$('#rcCta') || (!isAdmin() && (m.showHome === false || m.locked))) return;
-      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><small>${m.voting ? 'Voting open now' : 'Mock session'}</small><b>Formal Session</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
+      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx">${m.voting ? '<small>Voting open now</small>' : ''}<b>Formal Session</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
     }).catch(() => {});
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;

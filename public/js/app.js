@@ -161,13 +161,10 @@
           <select class="input" id="country" required><option value="">Choose the delegation</option>${opts}</select></div>
         <div class="field"><label class="f" for="pin">PIN</label>
           <input class="input" id="pin" type="password" required minlength="4" autocomplete="current-password" placeholder="Enter PIN"></div>` : `
-        <div class="field"><label class="f" for="seat">Seat</label>
-          <select class="input" id="seat"><option>Chair</option><option>Co-Chair</option></select></div>
         <div class="field"><label class="f" for="code">Code</label>
           <input class="input" id="code" type="password" required autocomplete="off" placeholder="Enter code"></div>`;
       const saved = ls.get('unsc.lastCountry', '');
       if (role === 'delegate' && saved && ROSTER.some((c) => c.id === saved)) $('#country').value = saved;
-      if (role === 'presidency' && ls.get('unsc.lastSeat', '') === 'Co-Chair') $('#seat').value = 'Co-Chair';
     };
     fields();
     $$('.seg button').forEach((b) => b.addEventListener('click', () => {
@@ -180,7 +177,7 @@
       const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Checking...';
       const body = { role };
       if (role === 'delegate') { body.country = $('#country').value; body.pin = $('#pin').value; }
-      else { body.code = $('#code').value; body.seat = $('#seat').value; ls.set('unsc.lastSeat', body.seat); }
+      else { body.code = $('#code').value; }
       try {
         const j = await api('/api/login', { method: 'POST', body: JSON.stringify(body) });
         session = { token: j.token, user: j.user, storage: j.storage };

@@ -12,8 +12,7 @@ module.exports = async (req, res) => {
     if (!L.safeEqual((b.code || '').trim(), L.PRESIDENCY_CODE)) {
       return L.send(res, 401, { error: 'That Presidency code is not right.' });
     }
-    const seat = b.seat === 'Co-Chair' ? 'Co-Chair' : 'Chair';
-    const user = { role: 'presidency', id: 'dais-presidency', name: seat, exp: Date.now() + 14 * DAY };
+    const user = { role: 'presidency', id: 'dais-presidency', name: 'Presidency', exp: Date.now() + 14 * DAY };
     return L.send(res, 200, { token: L.sign(user), user, storage });
   }
 

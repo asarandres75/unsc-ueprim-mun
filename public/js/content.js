@@ -33,6 +33,7 @@ window.SITE = {
       ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
       ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
       ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
+      ['Mission Log II', 'docs/mission-log-ii.pdf'],
     ]},
     { group: 'Start here', items: [
       ['Security Council Handbook', 'docs/unsc-handbook.pdf'],

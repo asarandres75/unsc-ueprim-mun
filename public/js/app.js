@@ -311,8 +311,8 @@
   const paperFoot = () => `<div class="paper-foot"><img src="assets/unsc-logo.png" alt="">UEPRIM MUN IV EDITION</div>`;
   function viewProcedure() {
     app.innerHTML = shell(`${pageHead('', 'Rules of Procedure')}
-      <div class="panel"><div class="sheet-head"><h2>UNSC Rules of Procedure</h2><a class="btn btn-ghost btn-sm" href="docs/unsc-rules-of-procedure.pdf" target="_blank" rel="noopener">${I.dl} Download PDF</a></div>
-        <div class="rop-view" aria-label="UNSC Rules of Procedure">${Array.from({ length: 9 }, (_, i) => `<img src="rop/page-${i + 1}.jpg" alt="Rules of Procedure, page ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1105" height="1430" draggable="false">`).join('')}</div></div>
+      <div class="panel">
+        <div class="rop-view" aria-label="UNSC Rules of Procedure">${Array.from({ length: 9 }, (_, i) => `<img src="rop/page-${i + 1}.jpg" alt="Rules of Procedure, page ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" width="1105" height="1430" draggable="false">`).join('')}</div><div class="rop-foot"><a class="btn btn-ghost btn-sm" href="docs/unsc-rules-of-procedure.pdf" target="_blank" rel="noopener">${I.dl} Download PDF</a></div></div>
       <section class="doc-group"><h2>Debate references</h2><div class="docs">${docCard(['UNSC debate quick reference', 'docs/unsc-debate-reference.pdf'])}${docCard(['Full Motions and Points sheet', 'docs/motions-and-points-full.pdf'])}</div></section>`, '#/procedure');
   }
 

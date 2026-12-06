@@ -12,8 +12,8 @@ window.SITE = {
 
   /* ---------- CONTACTS ---------- */
   contacts: [
-    { role: 'Chair', name: 'Jared Montero Tenesaca', email: 'st-jmontero@ueprim.edu.ec' },
-    { role: 'Co-Chair', name: 'Andrés Aguilar Rizzo', email: 'st-aaguilar17@ueprim.edu.ec' },
+    { role: 'Chair', name: 'Andrés Aguilar Rizzo', email: 'st-aaguilar17@ueprim.edu.ec' },
+    { role: 'Co-Chair', name: 'Jared Montero Tenesaca', email: 'st-jmontero@ueprim.edu.ec' },
     { role: 'Secretary', name: 'Joaquín Tapia', email: 'st-jtapia3@ueprim.edu.ec' },
   ],
 

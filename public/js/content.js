@@ -60,6 +60,7 @@ window.SITE = {
       ['Russian declaration with Presidency notes', 'docs/declaration-russia-notes.pdf'],
       ['Resolution example (Spanish)', 'docs/resolution-example-spanish.pdf'],
       ['Multilateral declaration example (Spanish)', 'docs/multilateral-declaration-example-spanish.pdf'],
+      ['Power of attorney example: South Africa', 'docs/power-of-attorney-example-south-africa.pdf'],
     ]},
     { group: 'Templates', items: [
       ['Position paper template', 'docs/position-paper-template.docx'],

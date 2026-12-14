@@ -526,3 +526,4 @@ table.t td { padding: 9px 8px; border-bottom: 1px solid #edf1f7; vertical-align:
   .vp-menu { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; min-width: 0; bottom: 40px; }
   .vp-menu button { padding: 6px 8px; text-align: center; font-size: 12.5px; }
 }
+.home-video { margin-top: 18px; }

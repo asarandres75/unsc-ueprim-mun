@@ -280,10 +280,10 @@
       <section class="hub-head"><img class="bgem" src="assets/emblem-light.png" alt="">
         <div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="gold-line"></div></section>
       <div id="notice"></div>
-      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}
       <div id="rcCta"></div>
       <h2 class="sec-t">Events</h2>
       <div id="events" class="events"><p class="muted">Loading...</p></div>
+      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}
       ${u.role === 'delegate' ? '<div id="myRecord"></div>' : ''}
       <h2 class="sec-t">Public notes</h2>
       <form class="panel post-form" id="postForm">

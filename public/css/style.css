@@ -531,3 +531,4 @@ table.t td { padding: 9px 8px; border-bottom: 1px solid #edf1f7; vertical-align:
 .vp-seek { background: linear-gradient(90deg, #ff0000 var(--p), rgba(255,255,255,.35) var(--p)); }
 .vp-seek::-webkit-slider-thumb { background: #ff0000; }
 .vp-seek::-moz-range-thumb { background: #ff0000; }
+.vp-vol { accent-color: #ff0000; }

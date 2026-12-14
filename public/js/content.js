@@ -27,6 +27,7 @@ window.SITE = {
 
   /* ---------- DOCUMENTS ----------
      Each line is [title, file]. Cover thumbnails live in /thumbs with the same name. */
+  homeVideo: { src: 'media/day-20.mp4', poster: 'media/day-20-poster.jpg' },
   gavellingList: ['China', 'Colombia', 'DR Congo', 'France', 'Haiti', 'Latvia', 'Pakistan', 'Russia', 'United Kingdom', 'United States'],
   documents: [
     { group: 'MOCK SESSION #2: Military Competition in Outer Space', current: true, items: [

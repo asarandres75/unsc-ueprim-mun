@@ -191,6 +191,87 @@
     });
   }
 
+  /* ---------------- video player (play only: no download) ---------------- */
+  const VI = {
+    play: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+    pause: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+    vol: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
+    mute: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="m23 9-6 6M17 9l6 6"/></svg>',
+    full: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+  };
+  const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const fmtClock = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function videoPlayer(v) {
+    return `<figure class="vp" id="vp" tabindex="0" aria-label="${esc(v.title || 'Video')}">
+      <video id="vpVideo" src="${esc(v.src)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} preload="metadata" playsinline disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate noremoteplayback"></video>
+      <button type="button" class="vp-big" id="vpBig" aria-label="Play">${VI.play}</button>
+      <div class="vp-bar">
+        <input type="range" class="vp-seek" id="vpSeek" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <div class="vp-row">
+          <button type="button" class="vp-btn" id="vpPlay" aria-label="Play">${VI.play}</button>
+          <button type="button" class="vp-btn" id="vpMute" aria-label="Mute">${VI.vol}</button>
+          <input type="range" class="vp-vol" id="vpVol" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+          <span class="vp-time" id="vpTime">0:00 / 0:00</span>
+          <span class="vp-gap"></span>
+          <div class="vp-speed"><button type="button" class="vp-btn vp-txt" id="vpSpeed" aria-haspopup="true" aria-label="Playback speed">1x</button>
+            <div class="vp-menu" id="vpMenu" hidden>${SPEEDS.slice().reverse().map((s) => `<button type="button" data-speed="${s}" class="${s === 1 ? 'on' : ''}">${s === 1 ? 'Normal' : s + 'x'}</button>`).join('')}</div></div>
+          <button type="button" class="vp-btn" id="vpFull" aria-label="Full screen">${VI.full}</button>
+        </div>
+      </div>
+    </figure>${v.title ? `<figcaption class="vp-cap">${esc(v.title)}</figcaption>` : ''}`;
+  }
+  function wireVideoPlayer() {
+    const box = $('#vp'); if (!box) return;
+    const vid = $('#vpVideo', box), seek = $('#vpSeek', box), menu = $('#vpMenu', box);
+    const sync = () => {
+      const p = vid.paused;
+      $('#vpPlay', box).innerHTML = p ? VI.play : VI.pause;
+      $('#vpPlay', box).setAttribute('aria-label', p ? 'Play' : 'Pause');
+      box.classList.toggle('playing', !p);
+    };
+    const toggle = () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); };
+    const tick = () => {
+      if (vid.duration) { seek.value = String(Math.round((vid.currentTime / vid.duration) * 1000)); seek.style.setProperty('--p', (vid.currentTime / vid.duration) * 100 + '%'); }
+      $('#vpTime', box).textContent = fmtClock(vid.currentTime) + ' / ' + fmtClock(vid.duration);
+    };
+    vid.addEventListener('play', sync); vid.addEventListener('pause', sync); vid.addEventListener('ended', sync);
+    vid.addEventListener('timeupdate', tick); vid.addEventListener('loadedmetadata', tick);
+    vid.addEventListener('click', toggle);
+    vid.addEventListener('contextmenu', (e) => e.preventDefault());
+    box.addEventListener('contextmenu', (e) => e.preventDefault());
+    $('#vpBig', box).onclick = toggle; $('#vpPlay', box).onclick = toggle;
+    seek.addEventListener('input', () => { if (vid.duration) vid.currentTime = (seek.value / 1000) * vid.duration; });
+    const vol = $('#vpVol', box);
+    const syncVol = () => { $('#vpMute', box).innerHTML = vid.muted || vid.volume === 0 ? VI.mute : VI.vol; vol.value = vid.muted ? 0 : vid.volume; };
+    vol.addEventListener('input', () => { vid.volume = Number(vol.value); vid.muted = vid.volume === 0; syncVol(); });
+    $('#vpMute', box).onclick = () => { vid.muted = !vid.muted; if (!vid.muted && vid.volume === 0) vid.volume = 1; syncVol(); };
+    $('#vpSpeed', box).onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+    $$('[data-speed]', menu).forEach((b) => b.onclick = () => {
+      vid.playbackRate = Number(b.dataset.speed);
+      $('#vpSpeed', box).textContent = b.dataset.speed + 'x';
+      $$('[data-speed]', menu).forEach((x) => x.classList.toggle('on', x === b));
+      menu.hidden = true;
+    });
+    document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
+    $('#vpFull', box).onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (box.requestFullscreen) box.requestFullscreen();
+      else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+    };
+    // Space pauses and plays, as on YouTube, unless the person is typing somewhere.
+    const onKey = (e) => {
+      if (!document.body.contains(box)) { document.removeEventListener('keydown', onKey); return; }
+      const t = e.target, tag = (t && t.tagName) || '';
+      if (/INPUT|TEXTAREA|SELECT/.test(tag) && t.type !== 'range') return;
+      if (t && t.isContentEditable) return;
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
+      else if (e.key === 'ArrowRight' && (box.contains(t) || t === document.body)) { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 5); }
+      else if (e.key === 'ArrowLeft' && (box.contains(t) || t === document.body)) { vid.currentTime = Math.max(0, vid.currentTime - 5); }
+    };
+    document.addEventListener('keydown', onKey);
+    sync(); syncVol();
+  }
+
   /* ---------------- HOME: events + public notes ---------------- */
   async function viewHome() {
     const u = session.user;
@@ -199,6 +280,7 @@
       <section class="hub-head"><img class="bgem" src="assets/emblem-light.png" alt="">
         <div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="gold-line"></div></section>
       <div id="notice"></div>
+      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}
       <div id="rcCta"></div>
       <h2 class="sec-t">Events</h2>
       <div id="events" class="events"><p class="muted">Loading...</p></div>
@@ -214,6 +296,7 @@
       </form>
       <div id="board" class="board-pub"><p class="muted">Loading...</p></div>`, '#/');
 
+    wireVideoPlayer();
     // notice, events, record and board load in parallel
     const [notice, events, mine, board] = await Promise.all([
       store.get('notice', null).catch(() => null),

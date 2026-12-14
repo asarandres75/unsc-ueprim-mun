@@ -308,7 +308,7 @@
     api('/api/rc?action=meta').then((j) => {
       const m = j.value || {};
       if (app !== myApp || !$('#rcCta') || (!isAdmin() && (m.showHome === false || m.locked))) return;
-      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx">${m.voting ? '<small>Voting open now</small>' : ''}<b>Formal Session</b><span>${esc(m.title || '')}</span></span><span class="go">${I.arrow}</span></a>`;
+      $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><b>Formal Session</b></span><span class="go">${I.arrow}</span></a>`;
     }).catch(() => {});
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
@@ -833,6 +833,8 @@
 
     const approved = () => st.resolutions.filter((r) => r.status === 'approved');
     const resLabel = (r) => r.code || 'Draft awaiting a number';
+    const fixLbl = (l) => String(l || '').replace(/^([A-Z][^\s,]*\d), (.+)$/, '$2 ($1)');
+    const resFull = (r) => r.title + (r.code ? ' (' + r.code + ')' : '');
 
     function drawOverview() {
       $('#rcTitle').textContent = st.meta.title || '';
@@ -840,10 +842,10 @@
       const pend = st.amendments.filter((a) => a.status === 'pending').length;
       const row = (href, icon, title, subt, pill) => `<a class="rc-row" href="${href}"><span class="ic">${icon}</span><span class="tx"><b>${title}</b><small>${subt}</small></span>${pill}</a>`;
       $('#rcOverview').innerHTML =
-        (visible.length ? visible.map((r) => row('#/resolutions/drafts', RC_ICON.doc, esc(resLabel(r)), esc(r.title), pillS(RES_STATUS[r.status] || ['', '']))).join('')
+        (visible.length ? visible.map((r) => row('#/resolutions/drafts', RC_ICON.doc, esc(resFull(r)), r.code ? 'Draft resolution' : 'Draft awaiting a number', pillS(RES_STATUS[r.status] || ['', '']))).join('')
           : row('#/resolutions/drafts', RC_ICON.doc, 'Draft resolutions', 'No drafts submitted yet', pillS(['Awaiting submission', 'wait']))) +
         row('#/resolutions/amendments', RC_ICON.amend, 'Amendments', admin ? 'Submitted modifications' : 'Your submitted modifications', pillS(pend ? [pend + ' awaiting review', 'wait'] : [st.amendments.length + ' submitted', 'muted'])) +
-        row('#/resolutions/voting', RC_ICON.vote, admin ? 'Roll call and voting' : 'Voting', st.meta.open ? esc(st.meta.open.label) : 'In favour, against or abstention', pillS(st.meta.open ? ['Voting open', 'live'] : ['No vote open', 'muted'])) +
+        row('#/resolutions/voting', RC_ICON.vote, admin ? 'Roll call and voting' : 'Voting', st.meta.open ? esc(fixLbl(st.meta.open.label)) : 'In favour, against or abstention', pillS(st.meta.open ? ['Voting open', 'live'] : ['No vote open', 'muted'])) +
         row('#/resolutions/records', RC_ICON.rec, 'Voting records', 'Final outcome of the Council', pillS([st.records.length + (st.records.length === 1 ? ' vote' : ' votes'), 'muted']));
     }
 
@@ -892,9 +894,9 @@
       if (tab === 'drafts') {
         box.innerHTML = `<form class="panel" id="resForm"><h2>Submit a draft resolution</h2>
           <div class="field"><label class="f">Resolution Title</label><input class="input" id="rTitle" maxlength="200" required placeholder="Write..."></div>
-          <div class="field" style="margin-top:10px"><label class="f">Submitters</label><p class="hint" style="margin:0 0 6px">Up to 2 delegations.</p>${countryChecks('subs')}</div>
-          <div class="field" style="margin-top:10px"><label class="f">Co-submitters</label><p class="hint" style="margin:0 0 6px">Up to 3 delegations.</p>${countryChecks('cosubs')}</div>
-          <div class="field" style="margin-top:10px"><label class="f">Signatories</label><p class="hint" style="margin:0 0 6px">Delegations that want it debated, without writing it.</p>${countryChecks('sigs')}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Submitters (up to 2 delegations)</label>${countryChecks('subs')}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Co-submitters (up to 3 delegations)</label>${countryChecks('cosubs')}</div>
+          <div class="field" style="margin-top:10px"><label class="f">Signatories</label>${countryChecks('sigs')}</div>
           <div class="form-grid" style="margin-top:10px">
             <div><label class="f">Upload the document</label><label class="btn btn-ghost btn-sm file-btn">${I.paperclip} <span id="rFileLbl">Choose PDF or Word</span><input type="file" id="rFile" accept=".pdf,.doc,.docx" hidden></label></div>
             <div><label class="f">Or paste a link</label><input class="input" id="rLink" placeholder="https://docs.google.com/..."></div></div>
@@ -924,7 +926,7 @@
       } else if (tab === 'amendments') {
         const opts = approved();
         box.innerHTML = `<form class="panel" id="amdForm"><h2>Submit an amendment</h2>
-          ${opts.length ? `<div class="form-grid"><div><label class="f">Draft resolution</label><select class="input" id="aRes" required>${opts.map((r) => `<option value="${r.id}">${esc(resLabel(r))}, ${esc(r.title)}</option>`).join('')}</select></div>
+          ${opts.length ? `<div class="form-grid"><div><label class="f">Draft resolution</label><select class="input" id="aRes" required>${opts.map((r) => `<option value="${r.id}">${esc(resFull(r))}</option>`).join('')}</select></div>
             <div><label class="f">Type</label><select class="input" id="aKind">${Object.entries(AMD_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
             <div><label class="f">Operative clause</label><input class="input" id="aClause" maxlength="40" placeholder="For example 3 or 4(b)"></div></div>
           <div class="field" style="margin-top:10px"><label class="f">Amendment text</label><textarea class="input" id="aText" rows="4" maxlength="3000" required placeholder="Write the new wording, or what should be removed"></textarea></div>
@@ -948,14 +950,13 @@
       const list = st.resolutions.slice().sort((a, b) => (a.code && b.code ? a.code.localeCompare(b.code, undefined, { numeric: true }) : a.code ? -1 : b.code ? 1 : a.at - b.at));
       if (!list.length) return '<div class="empty">No draft resolutions yet.</div>';
       return list.map((r) => `<article class="panel rc-item">
-        <div class="rc-item-head"><div><div class="rc-code">${esc(resLabel(r))}</div><h3>${esc(r.title)}</h3></div>${pillS(RES_STATUS[r.status] || ['', ''])}</div>
+        <div class="rc-item-head"><div>${r.code ? '' : `<div class="rc-code">${esc(resLabel(r))}</div>`}<h3>${esc(resFull(r))}</h3></div>${pillS(RES_STATUS[r.status] || ['', ''])}</div>
         <div class="rc-meta"><span>Submitters</span>${flagList(r.sponsors)}</div>
         ${(r.cosponsors || []).length ? `<div class="rc-meta"><span>Co-submitters</span>${flagList(r.cosponsors)}</div>` : ''}
         ${(r.signatories || []).length ? `<div class="rc-meta"><span>Signatories</span>${flagList(r.signatories)}</div>` : ''}
         <div class="docs-inline">${docBtns(r)}</div>
         ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Presidency:</b> ${esc(r.note)}</p>` : ''}
         ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Presidency:</b> ${esc(r.comment)}</p>` : ''}
-        <small class="muted">Submitted ${fmtTime(r.at)}</small>
         ${admin ? `<div class="rc-actions">
             ${r.status === 'pending' || r.status === 'returned' ? `<input class="input rc-comment" data-comment="${r.id}" placeholder="Comment for the submitters (optional)"><button class="btn btn-gold btn-sm" data-rev="${r.id}" data-d="approve">Approve</button>${r.status === 'pending' ? `<button class="btn btn-ghost btn-sm" data-rev="${r.id}" data-d="return">Return to submitters</button>` : ''}` : ''}
             ${r.status === 'approved' && !st.meta.open ? `<button class="btn btn-primary btn-sm" data-open="res:${r.id}">Put to a vote</button>` : ''}
@@ -967,7 +968,7 @@
       const list = st.amendments.slice().reverse();
       if (!list.length) return `<div class="empty">${admin ? 'No amendments yet.' : 'You have not sent any amendments.'}</div>`;
       return list.map((a) => `<article class="panel rc-item">
-        <div class="rc-item-head"><div><div class="rc-code">${esc(a.resCode || 'Draft')}${a.clause ? ', operative clause ' + esc(a.clause) : ''}</div><h3>${esc(AMD_KIND[a.kind] || 'Amendment')}</h3></div>${pillS(AMD_STATUS[a.status] || ['', ''])}</div>
+        <div class="rc-item-head"><div><div class="rc-code">${esc(a.resTitle ? a.resTitle + (a.resCode ? ' (' + a.resCode + ')' : '') : (a.resCode || 'Draft'))}${a.clause ? ', operative clause ' + esc(a.clause) : ''}</div><h3>${esc(AMD_KIND[a.kind] || 'Amendment')}</h3></div>${pillS(AMD_STATUS[a.status] || ['', ''])}</div>
         ${admin ? `<div class="rc-meta"><span>From</span>${flagList([a.by])}</div>` : ''}
         <p class="rc-text">${esc(a.text)}</p><small class="muted">Sent ${fmtTime(a.at)}</small>
         ${admin ? `<div class="rc-actions">
@@ -984,8 +985,8 @@
         const roll = st.roll || {};
         const n = (c) => Object.values(votes).filter((v) => v === c).length;
         const rollRows = ROSTER.map((c) => `<tr><td>${flag(c.iso)}<b>${esc(c.short)}</b></td><td><div class="rc-seg">${['present', 'voting', 'absent'].map((s) => `<button type="button" class="${roll[c.id] === s ? 'on ' + s : ''}" data-roll="${c.id}" data-s="${s}">${ROLL_LBL[s]}</button>`).join('')}</div></td>${open ? `<td>${votes[c.id] ? `<span class="rc-vote ${votes[c.id]}">${VOTE_LBL[votes[c.id]]}</span>` : '<span class="muted">Waiting</span>'}</td>` : ''}</tr>`).join('');
-        const items = [...approved().map((r) => ['res:' + r.id, resLabel(r) + ', ' + r.title]), ...st.amendments.filter((a) => a.status === 'unfriendly').map((a) => ['amd:' + a.id, 'Amendment to ' + (a.resCode || 'draft') + (a.clause ? ', clause ' + a.clause : '') + ' from ' + country(a.by).short])];
-        return `${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(open.label)}</h3></div>${pillS(['Live', 'live'])}</div>
+        const items = [...approved().map((r) => ['res:' + r.id, resFull(r)]), ...st.amendments.filter((a) => a.status === 'unfriendly').map((a) => ['amd:' + a.id, 'Amendment to ' + (a.resTitle ? a.resTitle + (a.resCode ? ' (' + a.resCode + ')' : '') : (a.resCode || 'draft')) + (a.clause ? ', clause ' + a.clause : '') + ' from ' + country(a.by).short])];
+        return `${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(fixLbl(open.label))}</h3></div></div>
             <div class="rc-tally"><span><b>${n('for')}</b> in favour</span><span><b>${n('against')}</b> against</span><span><b>${n('abstain')}</b> abstentions</span><span><b>${Object.keys(votes).length}</b> of ${ROSTER.length} voted</span></div>
             <div class="rc-actions"><button class="btn btn-gold btn-sm" id="closeVote">Close the vote and record the result</button><button class="btn btn-ghost btn-sm" id="cancelVote">Cancel this vote</button></div></div>`
           : `<div class="panel"><h2>Put something to a vote</h2>${items.length ? `<div class="rc-actions">${items.map(([k, t]) => `<button class="btn btn-primary btn-sm" data-open="${k}">${esc(t)}</button>`).join('')}</div>` : '<p class="sub" style="margin:0">Approve a draft resolution, or mark an amendment as unfriendly, to put it to a vote.</p>'}</div>`}
@@ -997,17 +998,17 @@
       const mine = (st.votes || {})[me] || '';
       const canVote = my === 'present' || my === 'voting';
       return `<div class="panel"><h2>Roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Presidency has not taken the roll call yet.' : ''}</p></div>
-        ${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(open.label)}</h3></div>${pillS(['Live', 'live'])}</div>
+        ${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(fixLbl(open.label))}</h3></div></div>
           <div class="rc-ballot">${['for', 'against', 'abstain'].map((c) => { const off = !canVote || (c === 'abstain' && my === 'voting'); return `<button type="button" class="rc-cast ${c}${mine === c ? ' on' : ''}" data-cast="${c}" ${off ? 'disabled' : ''}>${VOTE_LBL[c]}</button>`; }).join('')}</div>
-          <p class="hint">${mine ? `Your vote: <b>${VOTE_LBL[mine]}</b>. You can change it until the Presidency closes the vote. Only the Presidency sees how each delegation voted.` : canVote ? 'Only the Presidency sees how each delegation voted.' : 'You can vote once the Presidency marks you as present.'}</p></div>`
+          ${canVote ? '' : '<p class="hint">You can vote once the Presidency marks you as present.</p>'}</div>`
           : '<div class="empty">No vote is open right now. This page updates on its own when the Presidency opens one.</div>'}`;
     }
     function listRecords() {
       if (!st.records.length) return '<div class="empty">No votes have been taken yet.</div>';
       return st.records.slice().reverse().map((r) => `<article class="panel rc-item">
-        <div class="rc-item-head"><div><div class="rc-code">${r.type === 'res' ? 'Draft resolution' : 'Amendment'}</div><h3>${esc(r.label)}</h3></div>${pillS(r.passed ? ['Adopted', 'ok'] : ['Not adopted', 'bad'])}</div>
+        <div class="rc-item-head"><div><div class="rc-code">${r.type === 'res' ? 'Draft resolution' : 'Amendment'}</div><h3>${esc(fixLbl(r.label))}</h3></div>${pillS(r.passed ? ['Adopted', 'ok'] : ['Not adopted', 'bad'])}</div>
         <div class="rc-tally"><span><b>${r.for}</b> in favour</span><span><b>${r.against}</b> against</span><span><b>${r.abstain}</b> abstentions</span><span><b>${r.notVoting}</b> not voting</span></div>
-        <p class="hint" style="margin:6px 0 0">${r.veto ? 'A permanent member voted against, so the draft was not adopted. ' : ''}${r.threshold} votes in favour were needed. Recorded ${fmtTime(r.at)}.${!admin && r.mine ? ` Your vote: <b>${esc(VOTE_LBL[r.mine] || r.mine)}</b>.` : ''}</p>
+        <p class="hint" style="margin:6px 0 0">${r.veto ? 'A permanent member voted against, so the draft was not adopted. ' : ''}${r.threshold} votes in favour were needed.${!admin && r.mine ? ` Your vote: <b>${esc(VOTE_LBL[r.mine] || r.mine)}</b>.` : ''}</p>
         ${admin && r.byCountry ? `<div class="rc-breakdown">${ROSTER.map((c) => `<span>${flag(c.iso)}${esc(c.short)} <b class="rc-vote ${esc(r.byCountry[c.id] || '')}">${esc(VOTE_LBL[r.byCountry[c.id]] || r.byCountry[c.id] || '')}</b></span>`).join('')}</div>` : ''}
       </article>`).join('');
     }

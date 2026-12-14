@@ -185,11 +185,11 @@ module.exports = async (req, res) => {
       if (b.type === 'res') {
         const r = await hget(K.res, str(b.id, 40));
         if (!r || r.status !== 'approved') return L.send(res, 400, { error: 'Only an approved draft resolution can be put to a vote.' });
-        label = (r.code ? r.code + ', ' : '') + r.title;
+        label = r.title + (r.code ? ' (' + r.code + ')' : '');
       } else if (b.type === 'amd') {
         const a = await hget(K.amd, str(b.id, 40));
         if (!a || a.status !== 'unfriendly') return L.send(res, 400, { error: 'Only an unfriendly amendment goes to a vote.' });
-        label = 'Amendment to ' + (a.resCode || a.resTitle) + (a.clause ? ', clause ' + a.clause : '');
+        label = 'Amendment to ' + a.resTitle + (a.resCode ? ' (' + a.resCode + ')' : '') + (a.clause ? ', clause ' + a.clause : '');
       } else return L.send(res, 400, { error: 'Choose what to vote on.' });
       await L.kv(['DEL', K.votes]);
       meta.open = { type: b.type, id: str(b.id, 40), label, openedAt: Date.now() };

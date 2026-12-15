@@ -544,7 +544,7 @@
     const tab = sub || 'sanctions';
     const tabs = [['sanctions', 'Sanctions'], ['internal', 'Internal notes'], ['evaluations', 'Evaluations'], ['notice', 'Events and announcement'], ['delegations', 'Delegations']];
     app.innerHTML = shell(`
-      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Presidency Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a></div></section>
+      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Presidency Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a><a class="btn btn-gold btn-sm" href="#/display">Conference Display</a></div></section>
       <div class="tabs">${tabs.map(([k, t]) => `<a href="#/presidency/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="adm"><p>Loading...</p></div>`, '#/presidency');
     const box = $('#adm');
@@ -1052,13 +1052,334 @@
     drawOverview(); drawForm(); drawList();
   }
 
+  /* ---------------- Conference Display control panel (Presidency only) ---------------- */
+  async function viewDisplay(sub) {
+    if (!isAdmin()) { location.hash = '#/'; return; }
+    const SCREENS = [
+      ['standby', 'Standby'], ['gsl', "General Speakers' List"], ['mod', 'Moderated caucus'], ['unmod', 'Unmoderated caucus'],
+      ['docs', 'Document submission'], ['approval', 'Draft resolution review'], ['formal', 'Formal session'], ['amend', 'Amendment'],
+      ['vote', 'Voting'], ['outcome', 'Final outcome'], ['announce', 'Announcement'], ['suspend', 'Suspension'], ['adjourn', 'Adjournment'],
+    ];
+    const NAMES = Object.fromEntries(SCREENS);
+    let edit = SCREENS.some(([k]) => k === sub) || sub === 'setup' ? sub : 'standby';
+    const myApp = app;
+    const screenUrl = location.origin + '/display.html';
+    app.innerHTML = shell(`
+      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Conference Display</h1><div class="gold-line"></div>
+        <div class="head-links"><a class="btn btn-gold btn-sm" href="display.html" target="_blank" rel="noopener">Open projector screen</a><button type="button" class="btn btn-ghost-light btn-sm" id="cdCopy">Copy screen link</button><a class="btn btn-ghost-light btn-sm" href="#/presidency">Back to Presidency Only</a></div></section>
+      <div class="cd">
+        <aside class="cd-side">
+          <div class="cd-prev"><iframe id="cdFrame" src="display.html?embed=1" title="Projector preview" tabindex="-1"></iframe></div>
+          <div class="cd-now">On screen: <b id="cdNow"></b></div>
+          <nav class="cd-nav" id="cdNav"></nav>
+          <a href="#/display/setup" class="cd-setup ${edit === 'setup' ? 'on' : ''}" data-edit="setup">Session details, voting rules and delegations</a>
+        </aside>
+        <section class="cd-main" id="cdMain"><p class="muted">Loading...</p></section>
+      </div>`, '#/presidency');
+    $('#cdCopy').onclick = async () => { try { await navigator.clipboard.writeText(screenUrl); toast('Screen link copied'); } catch { toast(screenUrl); } };
+
+    let S = null; let offset = 0; let drafts = []; let amends = [];
+    const frame = $('#cdFrame');
+    const pushPreview = (preview, now) => { try { frame.contentWindow.postMessage({ unscDisplay: preview, now }, location.origin); } catch {} };
+    const take = (j) => { S = j.value; if (j.now) offset = j.now - Date.now(); if (j.drafts) drafts = j.drafts; if (j.amendments) amends = j.amendments; if (j.preview) pushPreview(j.preview, j.now); };
+    const load = async () => take(await api('/api/display?admin=1'));
+    const post = async (action, body, redraw) => {
+      try { take(await api('/api/display?action=' + action, { method: 'POST', body: JSON.stringify(body || {}) })); drawChrome(); if (redraw !== false) drawEditor(); return true; }
+      catch (e) { toast(e.message); if (e.status === 401) logout(true); return false; }
+    };
+    const patch = (p, redraw) => post('patch', { patch: p }, redraw);
+    try { await load(); } catch (e) { if (app === myApp) $('#cdMain').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    if (app !== myApp) return;
+
+    const M = () => S.settings.members;
+    const mName = (id) => (M().find((m) => m.id === id) || { name: id }).name;
+    const mFlag = (id) => { const m = M().find((x) => x.id === id); return m && m.iso ? flag(m.iso) : ''; };
+    const left = (t) => (t.endsAt ? Math.max(0, Math.ceil((t.endsAt - (Date.now() + offset)) / 1000)) : t.left);
+    const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const opts = (cur, empty) => (empty ? `<option value="">${empty}</option>` : '') + M().map((m) => `<option value="${esc(m.id)}" ${m.id === cur ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+    const picks = (name, sel) => `<div class="cd-picks" data-picks="${name}">${M().map((m) => `<label class="cd-pick"><input type="checkbox" value="${esc(m.id)}" ${(sel || []).includes(m.id) ? 'checked' : ''}>${mFlag(m.id)}${esc(m.name)}</label>`).join('')}</div>`;
+    const picked = (name, root = $('#cdMain')) => $$(`[data-picks="${name}"] input:checked`, root).map((x) => x.value);
+    const val = (id) => ($('#' + id) || {}).value || '';
+    const toggle = (id, on, label) => `<label class="cd-toggle"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span></span>${label}</label>`;
+    const timerBox = (which, t, label) => `<div class="cd-timer"><div class="cd-timer-l">${label}</div><div class="cd-clock" data-ct="${which}">${mmss(left(t))}</div>
+      <div class="cd-tbtns">${t.endsAt ? `<button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="pause">Pause</button>` : `<button class="btn btn-primary btn-sm" data-tm="${which}" data-op="start">Start</button>`}
+      <button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="reset">Reset</button><button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="add" data-s="-15">-15s</button><button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="add" data-s="15">+15s</button></div></div>`;
+    const timerOf = (w) => ({ gsl: S.gsl.timer, modTotal: S.mod.total, modSpeaker: S.mod.speakerT, unmod: S.unmod.timer, suspend: S.suspend.timer }[w]);
+    const freshTimer = (sec) => ({ total: sec, left: sec, endsAt: 0 });
+    const docFields = (d) => `
+      ${drafts.length ? `<div class="field"><label class="f">Fill from the Formal Session</label><select class="input" id="dPick"><option value="">Choose a draft resolution</option>${drafts.map((x, i) => `<option value="${i}">${esc(x.title)}${x.code ? ' (' + esc(x.code) + ')' : ''}</option>`).join('')}</select></div>` : ''}
+      <div class="form-grid cd-2"><div><label class="f">Document code</label><input class="input" id="dCode" value="${esc(d.code)}" placeholder="S/2026/M2/DRES.1"></div>
+      <div><label class="f">Resolution Title</label><input class="input" id="dTitle" value="${esc(d.title)}" placeholder="Write..."></div></div>
+      <div class="field"><label class="f">Submitters</label>${picks('dSubs', d.submitters)}</div>
+      <div class="field"><label class="f">Co-submitters</label>${picks('dCos', d.cosubmitters)}</div>
+      <div class="field"><label class="f">Signatories</label>${picks('dSigs', d.signatories)}</div>`;
+    const readDoc = () => ({ code: val('dCode'), title: val('dTitle'), submitters: picked('dSubs'), cosubmitters: picked('dCos'), signatories: picked('dSigs') });
+    const wireDocPick = () => {
+      if (!$('#dPick')) return;
+      $('#dPick').onchange = (e) => {
+        const x = drafts[Number(e.target.value)]; if (!x) return;
+        $('#dCode').value = x.code; $('#dTitle').value = x.title;
+        [['dSubs', x.submitters], ['dCos', x.cosubmitters], ['dSigs', x.signatories]].forEach(([n, ids]) => $$(`[data-picks="${n}"] input`).forEach((c) => { c.checked = (ids || []).includes(c.value); }));
+      };
+    };
+
+    const editors = {
+      standby: () => ({
+        html: `<div class="field"><label class="f">Line under the session name</label><input class="input" id="sbText" value="${esc(S.conf.standbyText)}" placeholder="The session will begin shortly"></div>
+          <button class="btn btn-gold" id="save">Save</button>`,
+        wire() { $('#save').onclick = () => patch({ conf: { standbyText: val('sbText') } }); },
+      }),
+      gsl: () => {
+        const g = S.gsl;
+        return {
+          html: `<div class="form-grid cd-2"><div><label class="f">Current speaker</label><select class="input" id="gSp">${opts(g.speaker, 'Nobody speaking')}</select></div>
+            <div><label class="f">Speaking time in seconds</label><input class="input" id="gSec" type="number" min="10" max="900" value="${g.timer.total}"></div></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button><button class="btn btn-primary" id="gNext" ${g.queue.length ? '' : 'disabled'}>Next speaker${g.queue[0] ? ': ' + esc(mName(g.queue[0])) : ''}</button>${toggle('gShow', g.show, 'Project the countdown')}</div>
+            ${timerBox('gsl', g.timer, 'Speaker time')}
+            <h3 class="cd-h3">Speakers' list</h3>
+            <div class="cd-queue">${g.queue.length ? g.queue.map((id, i) => `<span class="cd-q">${i + 1}. ${mFlag(id)}${esc(mName(id))}<button type="button" data-qup="${i}" ${i ? '' : 'disabled'} aria-label="Move up">&uarr;</button><button type="button" data-qdel="${i}" aria-label="Remove">&times;</button></span>`).join('') : '<span class="muted">The list is empty.</span>'}</div>
+            <div class="cd-row"><select class="input" id="gAdd" style="max-width:260px">${opts('', 'Add a delegation to the list')}</select><button class="btn btn-ghost btn-sm" id="gClear">Clear the list</button></div>`,
+          wire() {
+            $('#save').onclick = () => patch({ gsl: { speaker: val('gSp'), show: $('#gShow').checked, timer: Number(val('gSec')) !== g.timer.total ? freshTimer(Number(val('gSec'))) : g.timer } });
+            $('#gShow').onchange = (e) => patch({ gsl: { show: e.target.checked } }, false);
+            $('#gNext').onclick = () => patch({ gsl: { speaker: g.queue[0], queue: g.queue.slice(1), timer: freshTimer(g.timer.total) } });
+            $('#gAdd').onchange = (e) => e.target.value && patch({ gsl: { queue: [...g.queue, e.target.value] } });
+            $('#gClear').onclick = () => patch({ gsl: { queue: [] } });
+            $$('[data-qdel]').forEach((b) => b.onclick = () => { const q = g.queue.slice(); q.splice(Number(b.dataset.qdel), 1); patch({ gsl: { queue: q } }); });
+            $$('[data-qup]').forEach((b) => b.onclick = () => { const q = g.queue.slice(); const i = Number(b.dataset.qup); [q[i - 1], q[i]] = [q[i], q[i - 1]]; patch({ gsl: { queue: q } }); });
+          },
+        };
+      },
+      mod: () => {
+        const m = S.mod;
+        return {
+          html: `<div class="field"><label class="f">Topic of the caucus</label><input class="input" id="mTopic" value="${esc(m.topic)}" placeholder="Write..."></div>
+            <div class="form-grid cd-3"><div><label class="f">Total minutes</label><input class="input" id="mMin" type="number" min="1" max="120" value="${m.totalMin}"></div>
+            <div><label class="f">Seconds per speaker</label><input class="input" id="mSec" type="number" min="10" max="600" value="${m.speakSec}"></div>
+            <div><label class="f">Current speaker</label><select class="input" id="mSp">${opts(m.speaker, 'Nobody speaking')}</select></div></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button>${toggle('mShow', m.show, 'Project the caucus countdown')}${toggle('mShowSp', m.showSpeaker, 'Project the speaker countdown')}</div>
+            <div class="cd-timers">${timerBox('modTotal', m.total, 'Caucus time')}${timerBox('modSpeaker', m.speakerT, 'Speaker time')}</div>
+            <p class="hint">Changing the total minutes or the seconds per speaker resets that countdown. Choosing a new speaker gives them the full speaking time.</p>`,
+          wire() {
+            $('#save').onclick = () => {
+              const min = Number(val('mMin')); const sec = Number(val('mSec')); const sp = val('mSp');
+              const p = { topic: val('mTopic'), totalMin: min, speakSec: sec, speaker: sp, show: $('#mShow').checked, showSpeaker: $('#mShowSp').checked };
+              if (min !== m.totalMin) p.total = freshTimer(min * 60);
+              if (sec !== m.speakSec || sp !== m.speaker) p.speakerT = freshTimer(sec);
+              patch({ mod: p });
+            };
+            $('#mSp').onchange = (e) => patch({ mod: { speaker: e.target.value, speakerT: freshTimer(m.speakSec) } });
+            $('#mShow').onchange = (e) => patch({ mod: { show: e.target.checked } }, false);
+            $('#mShowSp').onchange = (e) => patch({ mod: { showSpeaker: e.target.checked } }, false);
+          },
+        };
+      },
+      unmod: () => {
+        const u = S.unmod;
+        return {
+          html: `<div class="form-grid cd-2"><div><label class="f">Topic (optional)</label><input class="input" id="uTopic" value="${esc(u.topic)}" placeholder="Write..."></div>
+            <div><label class="f">Minutes</label><input class="input" id="uMin" type="number" min="1" max="120" value="${Math.round(u.timer.total / 60)}"></div></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button>${toggle('uShow', u.show, 'Project the countdown')}</div>
+            ${timerBox('unmod', u.timer, 'Caucus time')}`,
+          wire() {
+            $('#save').onclick = () => { const min = Number(val('uMin')); patch({ unmod: { topic: val('uTopic'), show: $('#uShow').checked, ...(min * 60 !== u.timer.total ? { timer: freshTimer(min * 60) } : {}) } }); };
+            $('#uShow').onchange = (e) => patch({ unmod: { show: e.target.checked } }, false);
+          },
+        };
+      },
+      docs: () => {
+        const list = S.docs.list;
+        const ST = { submitted: 'Submitted', review: 'Under review', approved: 'Approved', returned: 'Returned' };
+        return {
+          html: `<div class="cd-row"><button class="btn btn-primary btn-sm" id="dImport" ${drafts.length ? '' : 'disabled'}>Import from the Formal Session</button><button class="btn btn-ghost btn-sm" id="dAdd">Add a document</button></div>
+            <div id="dRows">${list.map((d, i) => `<div class="cd-doc" data-i="${i}">
+              <div class="form-grid cd-doc-g"><div><label class="f">Document code</label><input class="input" data-k="code" value="${esc(d.code)}"></div>
+              <div><label class="f">Resolution Title</label><input class="input" data-k="title" value="${esc(d.title)}"></div>
+              <div><label class="f">Status</label><select class="input" data-k="status">${Object.entries(ST).map(([k, t]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+              <label class="f" style="margin-top:8px">Submitters</label>${picks('docSubs' + i, d.submitters)}
+              <button class="btn btn-danger btn-sm" data-rm="${i}">Remove</button></div>`).join('') || '<div class="empty">No documents yet.</div>'}</div>
+            <button class="btn btn-gold" id="save">Save</button>`,
+          wire() {
+            const read = () => $$('.cd-doc').map((row, i) => ({ code: $('[data-k="code"]', row).value, title: $('[data-k="title"]', row).value, status: $('[data-k="status"]', row).value, submitters: picked('docSubs' + i, row), cosubmitters: list[i] ? list[i].cosubmitters : [], signatories: list[i] ? list[i].signatories : [] }));
+            $('#save').onclick = () => patch({ docs: { list: read() } });
+            $('#dAdd').onclick = () => patch({ docs: { list: [...read(), { code: '', title: '', status: 'submitted', submitters: [] }] } });
+            $$('[data-rm]').forEach((b) => b.onclick = () => { const l = read(); l.splice(Number(b.dataset.rm), 1); patch({ docs: { list: l } }); });
+            $('#dImport').onclick = () => patch({ docs: { list: drafts.map((x) => ({ ...x, status: x.status === 'approved' || x.status === 'adopted' || x.status === 'rejected' ? 'approved' : 'submitted' })) } });
+          },
+        };
+      },
+      approval: () => ({
+        html: `${docFields(S.doc)}
+          <div class="form-grid cd-2"><div><label class="f">Decision</label><select class="input" id="aSt"><option value="approved" ${S.approval.status === 'approved' ? 'selected' : ''}>Approved</option><option value="returned" ${S.approval.status === 'returned' ? 'selected' : ''}>Returned to submitters</option></select></div>
+          <div><label class="f">Note on screen (optional)</label><input class="input" id="aNote" value="${esc(S.approval.note)}" placeholder="Write..."></div></div>
+          <button class="btn btn-gold" id="save">Save</button>`,
+        wire() { wireDocPick(); $('#save').onclick = () => patch({ doc: readDoc(), approval: { status: val('aSt'), note: val('aNote') } }); },
+      }),
+      formal: () => ({
+        html: `${docFields(S.doc)}
+          <div class="field"><label class="f">Stage shown on screen (optional)</label><input class="input" id="fStage" list="fStages" value="${esc(S.doc.stage)}" placeholder="Write...">
+          <datalist id="fStages"><option value="Reading of the operative clauses"><option value="Debate on the draft resolution"><option value="Closed debate"><option value="Amendments"><option value="Moving into voting procedure"></datalist></div>
+          <button class="btn btn-gold" id="save">Save</button>`,
+        wire() { wireDocPick(); $('#save').onclick = () => patch({ doc: { ...readDoc(), stage: val('fStage') } }); },
+      }),
+      amend: () => {
+        const a = S.amend;
+        const K = { add: 'Addition', modify: 'Modification', strike: 'Deletion' };
+        const ST = { pending: 'Under review', friendly: 'Friendly', unfriendly: 'Unfriendly', disallowed: 'Disallowed', adopted: 'Adopted', rejected: 'Rejected' };
+        return {
+          html: `${amends.length ? `<div class="field"><label class="f">Fill from the Formal Session</label><select class="input" id="amPick"><option value="">Choose an amendment</option>${amends.map((x, i) => `<option value="${i}">${esc(mName(x.by))}, ${esc(x.docCode || x.docTitle)}${x.clause ? ', clause ' + esc(x.clause) : ''}</option>`).join('')}</select></div>` : ''}
+            <div class="form-grid cd-2"><div><label class="f">Draft resolution code</label><input class="input" id="amCode" value="${esc(a.docCode)}"></div><div><label class="f">Resolution Title</label><input class="input" id="amTitle" value="${esc(a.docTitle)}"></div></div>
+            <div class="form-grid cd-3"><div><label class="f">Operative clause</label><input class="input" id="amClause" value="${esc(a.clause)}" placeholder="For example 3 or 4(b)"></div>
+            <div><label class="f">Type</label><select class="input" id="amKind">${Object.entries(K).map(([k, t]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            <div><label class="f">Status</label><select class="input" id="amSt">${Object.entries(ST).map(([k, t]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+            <div class="form-grid cd-2"><div><label class="f">Submitted by</label><select class="input" id="amBy">${opts(a.by, 'Not shown')}</select></div></div>
+            <div class="field"><label class="f">Amendment text</label><textarea class="input" id="amText" rows="5">${esc(a.text)}</textarea></div>
+            <button class="btn btn-gold" id="save">Save</button>`,
+          wire() {
+            if ($('#amPick')) $('#amPick').onchange = (e) => { const x = amends[Number(e.target.value)]; if (!x) return; $('#amCode').value = x.docCode; $('#amTitle').value = x.docTitle; $('#amClause').value = x.clause; $('#amKind').value = x.kind; $('#amText').value = x.text; $('#amBy').value = x.by; if (ST[x.status]) $('#amSt').value = x.status; };
+            $('#save').onclick = () => patch({ amend: { docCode: val('amCode'), docTitle: val('amTitle'), clause: val('amClause'), kind: val('amKind'), status: val('amSt'), by: val('amBy'), text: val('amText') } });
+          },
+        };
+      },
+      vote: () => {
+        const v = S.vote;
+        const t = { for: 0, against: 0, abstain: 0, absent: 0 }; Object.values(v.votes).forEach((c) => { t[c] += 1; });
+        const thr = v.subject === 'res' ? S.settings.thrRes : S.settings.thrOther;
+        const vetoBy = v.subject === 'res' ? M().filter((m) => m.p5 && v.votes[m.id] === 'against') : [];
+        const outlook = t.for >= thr ? (vetoBy.length ? `Vetoed by ${vetoBy.map((m) => m.name).join(' and ')}` : 'Adopted') : `Not adopted, ${t.for} of ${thr} votes in favour`;
+        const L = { for: 'In favour', against: 'Against', abstain: 'Abstain', absent: 'Absent' };
+        return {
+          html: `<div class="form-grid cd-3"><div><label class="f">Vote on</label><select class="input" id="vSub"><option value="res" ${v.subject === 'res' ? 'selected' : ''}>Draft resolution</option><option value="amd" ${v.subject === 'amd' ? 'selected' : ''}>Amendment</option><option value="proc" ${v.subject === 'proc' ? 'selected' : ''}>Procedural matter</option></select></div>
+            <div><label class="f">Code</label><input class="input" id="vCode" value="${esc(v.code)}"></div><div><label class="f">Title</label><input class="input" id="vTitle" value="${esc(v.title)}"></div></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save details</button><button class="btn btn-ghost btn-sm" id="vUseDoc">Use the current document</button></div>
+            <div class="cd-vhead"><div class="cd-tally"><span class="for"><b>${t.for}</b>In favour</span><span class="against"><b>${t.against}</b>Against</span><span class="abstain"><b>${t.abstain}</b>Abstentions</span><span class="absent"><b>${t.absent}</b>Absent</span></div>
+              <div class="cd-outlook"><small>If confirmed now</small><b>${esc(outlook)}</b><small>${thr} needed${v.subject === 'res' ? ', veto applies' : ', no veto'}</small></div></div>
+            <div class="cd-votes">${M().map((m) => `<div class="cd-vrow"><span class="cd-vn">${mFlag(m.id)}${esc(m.name)}${m.p5 ? '<em>P5</em>' : ''}</span><div class="rc-seg">${Object.entries(L).map(([k, l]) => `<button type="button" class="${v.votes[m.id] === k ? 'on ' + k : ''}" data-vc="${esc(m.id)}" data-v="${k}">${l}</button>`).join('')}</div></div>`).join('')}</div>
+            <div class="cd-row"><button class="btn btn-ghost btn-sm" id="vRestAbs">Mark the rest absent</button>
+              <button class="btn ${v.revealed ? 'btn-ghost' : 'btn-primary'}" id="vReveal">${v.revealed ? 'Hide results on screen' : 'Reveal results on screen'}</button>
+              <button class="btn btn-gold" id="vConfirm">Confirm final outcome</button><button class="btn btn-danger btn-sm" id="vReset">Reset voting</button></div>
+            <p class="hint">While results are hidden the screen only shows which delegations have voted. An abstention or absence by a permanent member is not a veto.</p>`,
+          wire() {
+            $('#save').onclick = () => patch({ vote: { subject: val('vSub'), code: val('vCode'), title: val('vTitle') } });
+            $('#vUseDoc').onclick = () => { $('#vCode').value = S.doc.code; $('#vTitle').value = S.doc.title; $('#vSub').value = 'res'; };
+            $$('[data-vc]').forEach((b) => b.onclick = () => post('vote', { country: b.dataset.vc, choice: b.classList.contains('on') ? '' : b.dataset.v }));
+            $('#vRestAbs').onclick = async () => { for (const m of M()) if (!v.votes[m.id]) await post('vote', { country: m.id, choice: 'absent' }, false); drawEditor(); };
+            $('#vReveal').onclick = () => patch({ vote: { revealed: !v.revealed } });
+            $('#vConfirm').onclick = (e) => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to show the outcome'; return; } post('confirm', { show: true }); };
+            $('#vReset').onclick = (e) => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to clear every vote'; return; } post('resetVote'); };
+          },
+        };
+      },
+      outcome: () => {
+        const o = S.outcome;
+        const R = { adopted: 'Adopted', insufficient: 'Not adopted: insufficient affirmative votes', veto: 'Not adopted: vetoed by a permanent member' };
+        return {
+          html: o ? `<div class="cd-out ${o.result}"><b>${R[o.result]}</b><span>${esc(o.title)}${o.code ? ' (' + esc(o.code) + ')' : ''}</span><span>${o.for} in favour, ${o.against} against, ${o.abstain} abstentions, ${o.absent} absent. ${o.threshold} needed.</span>${o.vetoBy.length ? `<span>Veto: ${o.vetoBy.map((id) => esc(mName(id))).join(', ')}</span>` : ''}</div>
+            <button class="btn btn-danger btn-sm" id="oClear">Clear the outcome</button>`
+            : '<div class="empty">No outcome yet. Confirm it from the Voting screen.</div>',
+          wire() { if ($('#oClear')) $('#oClear').onclick = () => patch({ outcome: null }); },
+        };
+      },
+      announce: () => ({
+        html: `<div class="field"><label class="f">Title</label><input class="input" id="anT" value="${esc(S.announce.title)}" placeholder="Write..."></div>
+          <div class="field"><label class="f">Text</label><textarea class="input" id="anX" rows="4">${esc(S.announce.text)}</textarea></div>
+          <button class="btn btn-gold" id="save">Save</button>`,
+        wire() { $('#save').onclick = () => patch({ announce: { title: val('anT'), text: val('anX') } }); },
+      }),
+      suspend: () => {
+        const s = S.suspend;
+        return {
+          html: `<div class="field"><label class="f">Text (optional)</label><input class="input" id="suT" value="${esc(s.text)}" placeholder="Write..."></div>
+            <div class="form-grid cd-2"><div><label class="f">Resumes at (shown when the countdown is off)</label><input class="input" id="suR" value="${esc(s.resumes)}" placeholder="3:45 PM"></div>
+            <div><label class="f">Countdown minutes</label><input class="input" id="suMin" type="number" min="1" max="240" value="${Math.round(s.timer.total / 60)}"></div></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button>${toggle('suShow', s.show, 'Project the countdown')}</div>
+            ${timerBox('suspend', s.timer, 'Time until the session resumes')}`,
+          wire() {
+            $('#save').onclick = () => { const min = Number(val('suMin')); patch({ suspend: { text: val('suT'), resumes: val('suR'), show: $('#suShow').checked, ...(min * 60 !== s.timer.total ? { timer: freshTimer(min * 60) } : {}) } }); };
+            $('#suShow').onchange = (e) => patch({ suspend: { show: e.target.checked } }, false);
+          },
+        };
+      },
+      adjourn: () => ({
+        html: `<div class="field"><label class="f">Closing line</label><input class="input" id="adT" value="${esc(S.adjourn.text)}" placeholder="Write..."></div><button class="btn btn-gold" id="save">Save</button>`,
+        wire() { $('#save').onclick = () => patch({ adjourn: { text: val('adT') } }); },
+      }),
+      setup: () => {
+        const c = S.conf; const st = S.settings;
+        return {
+          html: `<div class="panel"><h2>Session details</h2>
+            <div class="form-grid cd-2"><div><label class="f">Committee</label><input class="input" id="cCom" value="${esc(c.committee)}"></div><div><label class="f">Session name</label><input class="input" id="cSes" value="${esc(c.session)}"></div>
+            <div><label class="f">Agenda topic</label><input class="input" id="cTop" value="${esc(c.topic)}"></div><div><label class="f">Conference line</label><input class="input" id="cEd" value="${esc(c.edition)}"></div></div></div>
+            <div class="panel"><h2>Voting rules</h2>
+            <p class="sub">Article 54 of the Estatuto applies Article 27 of the UN Charter: nine affirmative votes out of fifteen members, and for substantive matters no vote against by a permanent member. With ten delegations that is six votes in favour. Use 9 for a full fifteen member council.</p>
+            <div class="form-grid cd-2"><div><label class="f">Votes in favour to adopt a draft resolution</label><input class="input" id="thrR" type="number" min="1" max="30" value="${st.thrRes}"></div>
+            <div><label class="f">Votes in favour for amendments and procedural votes</label><input class="input" id="thrO" type="number" min="1" max="30" value="${st.thrOther}"></div></div></div>
+            <div class="panel"><h2>Delegations on screen</h2>
+            <div id="mRows">${st.members.map((m) => `<div class="cd-mem"><input class="input" data-k="name" value="${esc(m.name)}" placeholder="Name"><input class="input" data-k="iso" value="${esc(m.iso)}" placeholder="Flag code, e.g. fr" style="max-width:150px"><input type="hidden" data-k="id" value="${esc(m.id)}"><label class="cd-pick"><input type="checkbox" data-k="p5" ${m.p5 ? 'checked' : ''}>Permanent member</label><button class="btn btn-danger btn-sm" data-mrm>Remove</button></div>`).join('')}</div>
+            <div class="cd-row"><button class="btn btn-ghost btn-sm" id="mAdd">Add a delegation</button><button class="btn btn-ghost btn-sm" id="mDef">Restore the ten delegations</button></div>
+            <p class="hint">Flag codes are the two letter country codes, such as gb for the United Kingdom.</p></div>
+            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button><button class="btn btn-danger btn-sm" id="cdReset">Clear every screen for a new session</button></div>`,
+          wire() {
+            const readM = () => $$('.cd-mem').map((r) => ({ id: $('[data-k="id"]', r).value || $('[data-k="name"]', r).value.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: $('[data-k="name"]', r).value, iso: $('[data-k="iso"]', r).value, p5: $('[data-k="p5"]', r).checked }));
+            $('#save').onclick = () => patch({ conf: { committee: val('cCom'), session: val('cSes'), topic: val('cTop'), edition: val('cEd') }, settings: { thrRes: Number(val('thrR')), thrOther: Number(val('thrO')), members: readM() } });
+            $('#mAdd').onclick = () => $('#mRows').insertAdjacentHTML('beforeend', `<div class="cd-mem"><input class="input" data-k="name" placeholder="Name"><input class="input" data-k="iso" placeholder="Flag code, e.g. fr" style="max-width:150px"><input type="hidden" data-k="id" value=""><label class="cd-pick"><input type="checkbox" data-k="p5">Permanent member</label><button class="btn btn-danger btn-sm" data-mrm>Remove</button></div>`);
+            $('#mRows').onclick = (e) => { if (e.target.closest('[data-mrm]')) e.target.closest('.cd-mem').remove(); };
+            $('#mDef').onclick = () => patch({ settings: { members: [] } });
+            $('#cdReset').onclick = (e) => { const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to clear every screen'; return; } post('reset', { confirm: 'RESET' }); };
+          },
+        };
+      },
+    };
+
+    function drawChrome() {
+      if (app !== myApp) return;
+      $('#cdNow').textContent = NAMES[S.mode] || '';
+      $('#cdNav').innerHTML = SCREENS.map(([k, t]) => `<div class="cd-item ${k === edit ? 'on' : ''}"><a href="#/display/${k}" data-edit="${k}">${t}</a>${S.mode === k ? '<span class="cd-live">On screen</span>' : `<button type="button" class="cd-show" data-show="${k}">Show</button>`}</div>`).join('');
+      $$('[data-show]').forEach((b) => b.onclick = () => patch({ mode: b.dataset.show }, false));
+      $('.cd-setup').classList.toggle('on', edit === 'setup');
+    }
+    function drawEditor() {
+      if (app !== myApp) return;
+      const e = editors[edit]();
+      const onAir = S.mode === edit;
+      $('#cdMain').innerHTML = `<div class="panel cd-ed"><div class="cd-edhead"><h2>${edit === 'setup' ? 'Setup' : NAMES[edit]}</h2>
+        ${edit === 'setup' ? '' : onAir ? '<span class="cd-live big">On screen now</span>' : '<button class="btn btn-primary" id="cdProject">Show on screen</button>'}</div>${e.html}</div>`;
+      if ($('#cdProject')) $('#cdProject').onclick = () => patch({ mode: edit });
+      $$('[data-tm]', $('#cdMain')).forEach((b) => b.onclick = () => post('timer', { which: b.dataset.tm, op: b.dataset.op, seconds: Number(b.dataset.s || 0) }));
+      e.wire();
+    }
+    // Picking a screen in the list opens its editor without changing what is projected,
+    // and without reloading the page, so the preview keeps running.
+    $('.cd-side').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-edit]'); if (!a) return;
+      e.preventDefault(); edit = a.dataset.edit;
+      history.replaceState(null, '', '#/display/' + edit);
+      drawChrome(); drawEditor();
+    });
+    drawChrome(); drawEditor();
+    const tick = setInterval(() => {
+      if (app !== myApp) { clearInterval(tick); return; }
+      $$('[data-ct]').forEach((el) => { el.textContent = mmss(left(timerOf(el.dataset.ct))); });
+    }, 250);
+    const poll = setInterval(async () => {
+      if (app !== myApp) { clearInterval(poll); return; }
+      if (document.hidden) return;
+      const v0 = S.v;
+      try { await load(); } catch (e) { if (e.status === 401) { clearInterval(poll); logout(true); } return; }
+      if (S.v === v0) return;
+      drawChrome();
+      const typing = $('#cdMain').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      if (!typing) drawEditor();
+    }, 4000);
+  }
+
   /* ---------------- router ---------------- */
   async function render() {
     if (!ROSTER.length) { try { ROSTER = await (await fetch('js/roster.json')).json(); } catch { ROSTER = []; } }
     const fresh = app.cloneNode(false); app.replaceWith(fresh); app = fresh; // drop old listeners
     if (!session) return viewLogin();
     const [, route = '', sub] = (location.hash || '#/').split('/');
-    const views = { '': viewHome, documents: viewDocuments, procedure: viewProcedure, sessions: viewSessions, contacts: viewContacts, notes: viewNotes, presidency: viewPresidency, resolutions: viewRC };
+    const views = { '': viewHome, documents: viewDocuments, procedure: viewProcedure, sessions: viewSessions, contacts: viewContacts, notes: viewNotes, presidency: viewPresidency, resolutions: viewRC, display: viewDisplay };
     const fn = views[route] || viewHome;
     await fn(sub);
     $('#logoutBtn') && ($('#logoutBtn').onclick = () => logout(false));

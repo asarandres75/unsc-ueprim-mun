@@ -10,7 +10,7 @@ if (process.env.MOCK_KV === '1') {
   process.env.KV_REST_API_URL = `http://localhost:${PORT}/__kv`;
   process.env.KV_REST_API_TOKEN = 'dev';
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.pdf': 'application/pdf', '.docx': 'application/octet-stream' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.pdf': 'application/pdf', '.docx': 'application/octet-stream' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

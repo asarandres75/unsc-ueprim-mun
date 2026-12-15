@@ -36,7 +36,7 @@
         <svg class="spark s1" viewBox="0 0 10 10"><path d="M5 0C5.3 3.5 6.5 4.7 10 5 6.5 5.3 5.3 6.5 5 10 4.7 6.5 3.5 5.3 0 5 3.5 4.7 4.7 3.5 5 0z"/></svg>
         <svg class="spark s2" viewBox="0 0 10 10"><path d="M5 0C5.3 3.5 6.5 4.7 10 5 6.5 5.3 5.3 6.5 5 10 4.7 6.5 3.5 5.3 0 5 3.5 4.7 4.7 3.5 5 0z"/></svg>
         <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i><i class="dot d4"></i><i class="dot d5"></i><i class="dot d6"></i>
-        <img class="sb-logo" src="display/un-logo.png" alt=""></div>`;
+        <div class="sb-halo"></div><img class="sb-logo" src="display/un-logo.png" alt=""></div>`;
     },
     gsl() {
       const g = st.gsl;
@@ -104,13 +104,12 @@
         <div class="b-body">${col(ms.slice(0, half))}${col(ms.slice(half))}</div>
         <div class="b-foot">${v.revealed && t ? box('for', 'In favour', t.for, '+') + box('against', 'Against', t.against, '&minus;') + box('abstain', 'Abstention', t.abstain, 'A') + box('absent', 'Absent', t.absent, '')
           : box('rec', 'Votes recorded', `${done} of ${ms.length}`, '')}</div>
-      </div>
-      <div class="rule">Adoption requires ${v.threshold} votes in favour${v.veto ? ' and no vote against by a permanent member' : ''}.</div>`;
+      </div>`;
     },
     outcome() {
       const o = st.outcome;
       if (!o) return '<div class="center"><div class="word dim">Awaiting the result</div></div>';
-      const reason = o.result === 'veto' ? `Vetoed by ${o.vetoBy.map((id) => esc(member(id).name)).join(' and ')}`
+      const reason = o.result === 'veto' ? `Vetoed by ${o.vetoBy.map((id) => esc(member(id).official || member(id).name)).join(' and ')}`
         : o.result === 'insufficient' ? `Insufficient affirmative votes, ${o.threshold} required` : `${o.threshold} affirmative votes required`;
       return `<div class="res">
         <div class="res-item"><span>${SUBJECT[o.subject]}${o.code ? ' ' + esc(o.code) : ''}</span>${esc(o.title)}</div>
@@ -119,7 +118,7 @@
             <div class="res-r"><span>In favour</span><b>${o.for}</b></div><div class="res-r"><span>Against</span><b>${o.against}</b></div>
             <div class="res-r"><span>Abstention</span><b>${o.abstain}</b></div><div class="res-r"><span>Absent</span><b>${o.absent}</b></div></div>
           <div class="res-v ${o.result === 'adopted' ? 'ok' : 'no'}"><div class="verdict">${o.result === 'adopted' ? 'Adopted' : 'Not adopted'}</div><div class="why">${reason}</div>
-            ${o.result === 'veto' && o.vetoBy.length ? `<div class="ppl-list c">${names(o.vetoBy)}</div>` : ''}</div>
+            </div>
         </div></div>`;
     },
     announce() {

@@ -21,7 +21,7 @@ const pick = (v, list, d) => (list.includes(v) ? v : d);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
 
-const defaultMembers = () => ROSTER.map((c) => ({ id: c.id, name: c.short, iso: c.iso, p5: P5.includes(c.id) }));
+const defaultMembers = () => ROSTER.map((c) => ({ id: c.id, name: c.short, official: c.name, iso: c.iso, p5: P5.includes(c.id) }));
 const timer = (sec) => ({ total: sec, left: sec, endsAt: 0 });
 
 function defaults() {
@@ -57,7 +57,8 @@ function cleanMembers(list) {
     const name = line(x.name, 60);
     if (!id || !name || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, name, iso: line(x.iso, 6).toLowerCase().replace(/[^a-z-]/g, ''), p5: Boolean(x.p5) });
+    const official = line(x.official, 90) || (ROSTER.find((c) => c.id === id) || {}).name || name;
+    out.push({ id, name, official, iso: line(x.iso, 6).toLowerCase().replace(/[^a-z-]/g, ''), p5: Boolean(x.p5) });
   }
   return out.length ? out : defaultMembers();
 }

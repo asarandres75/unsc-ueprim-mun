@@ -19,8 +19,6 @@
 
   const SUBJECT = { res: 'Draft resolution', amd: 'Amendment', proc: 'Procedural vote' };
   const DOC_STATUS = { submitted: 'Submitted', review: 'Under review', approved: 'Approved', returned: 'Returned' };
-  const AMD_KIND = { add: 'Addition', modify: 'Modification', strike: 'Deletion' };
-  const AMD_STATUS = { pending: 'Under review', friendly: 'Friendly', unfriendly: 'Unfriendly', disallowed: 'Disallowed', adopted: 'Adopted', rejected: 'Rejected' };
   const MARK = { for: '+', against: '&minus;', abstain: 'A', absent: '', recorded: '' };
 
   const names = (ids) => ids.map((id) => `<span class="nm">${flag(id)}${esc(member(id).name)}</span>`).join('');
@@ -83,14 +81,6 @@
       return `<div class="kick">Formal session</div><div class="lbl gap">Under consideration</div>
       <h1 class="ttl">${esc(d.title || 'Untitled draft')}</h1>${d.code ? `<div class="code big">${esc(d.code)}</div>` : ''}
       ${d.stage ? `<div class="stage">${esc(d.stage)}</div>` : ''}${sponsors(d)}`;
-    },
-    amend() {
-      const a = st.amend;
-      return `<div class="kick">Amendment</div>
-      <h1 class="ttl sm">${esc(a.docTitle || 'Draft resolution')}${a.docCode ? ` <span class="code">${esc(a.docCode)}</span>` : ''}</h1>
-      <div class="tags"><span>${AMD_KIND[a.kind]}</span>${a.clause ? `<span>Operative clause ${esc(a.clause)}</span>` : ''}<span class="st ${esc(a.status)}">${AMD_STATUS[a.status]}</span></div>
-      <div class="quote">${esc(a.text || 'Text to be read by the Presidency').replace(/\n/g, '<br>')}</div>
-      ${a.by ? `<div class="ppl-wrap">${people('Submitted by', [a.by])}</div>` : ''}`;
     },
     vote() {
       const v = st.vote; const t = v.tally; const ms = st.settings.members;

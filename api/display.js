@@ -7,7 +7,7 @@ const ROSTER = require('../public/js/roster.json');
 
 const KEY = 'unsc:display';
 const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
-const MODES = ['standby', 'gsl', 'mod', 'unmod', 'docs', 'approval', 'formal', 'amend', 'vote', 'outcome', 'announce'];
+const MODES = ['standby', 'gsl', 'mod', 'unmod', 'docs', 'approval', 'formal', 'vote', 'outcome', 'announce'];
 const CHOICES = ['for', 'against', 'abstain', 'absent'];
 const DOC_STATUS = ['submitted', 'review', 'approved', 'returned'];
 const AMD_KIND = ['add', 'modify', 'strike'];

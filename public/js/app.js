@@ -1057,7 +1057,7 @@
     if (!isAdmin()) { location.hash = '#/'; return; }
     const SCREENS = [
       ['standby', 'Standby'], ['gsl', "General Speakers' List"], ['mod', 'Moderated caucus'], ['unmod', 'Unmoderated caucus'],
-      ['docs', 'Document submission'], ['approval', 'Draft resolution review'], ['formal', 'Formal session'], ['amend', 'Amendment'],
+      ['docs', 'Document submission'], ['approval', 'Draft resolution review'], ['formal', 'Formal session'],
       ['vote', 'Voting'], ['outcome', 'Final outcome'], ['announce', 'Announcement'],
     ];
     const NAMES = Object.fromEntries(SCREENS);
@@ -1221,25 +1221,6 @@
           <button class="btn btn-gold" id="save">Save</button>`,
         wire() { wireDocPick(); $('#save').onclick = () => patch({ doc: { ...readDoc(), stage: val('fStage') } }); },
       }),
-      amend: () => {
-        const a = S.amend;
-        const K = { add: 'Addition', modify: 'Modification', strike: 'Deletion' };
-        const ST = { pending: 'Under review', friendly: 'Friendly', unfriendly: 'Unfriendly', disallowed: 'Disallowed', adopted: 'Adopted', rejected: 'Rejected' };
-        return {
-          html: `${amends.length ? `<div class="field"><label class="f">Fill from the Formal Session</label><select class="input" id="amPick"><option value="">Choose an amendment</option>${amends.map((x, i) => `<option value="${i}">${esc(mName(x.by))}, ${esc(x.docCode || x.docTitle)}${x.clause ? ', clause ' + esc(x.clause) : ''}</option>`).join('')}</select></div>` : ''}
-            <div class="form-grid cd-2"><div><label class="f">Draft resolution code</label><input class="input" id="amCode" value="${esc(a.docCode)}"></div><div><label class="f">Resolution Title</label><input class="input" id="amTitle" value="${esc(a.docTitle)}"></div></div>
-            <div class="form-grid cd-3"><div><label class="f">Operative clause</label><input class="input" id="amClause" value="${esc(a.clause)}" placeholder="For example 3 or 4(b)"></div>
-            <div><label class="f">Type</label><select class="input" id="amKind">${Object.entries(K).map(([k, t]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-            <div><label class="f">Status</label><select class="input" id="amSt">${Object.entries(ST).map(([k, t]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
-            <div class="form-grid cd-2"><div><label class="f">Submitted by</label><select class="input" id="amBy">${opts(a.by, 'Not shown')}</select></div></div>
-            <div class="field"><label class="f">Amendment text</label><textarea class="input" id="amText" rows="5">${esc(a.text)}</textarea></div>
-            <button class="btn btn-gold" id="save">Save</button>`,
-          wire() {
-            if ($('#amPick')) $('#amPick').onchange = (e) => { const x = amends[Number(e.target.value)]; if (!x) return; $('#amCode').value = x.docCode; $('#amTitle').value = x.docTitle; $('#amClause').value = x.clause; $('#amKind').value = x.kind; $('#amText').value = x.text; $('#amBy').value = x.by; if (ST[x.status]) $('#amSt').value = x.status; };
-            $('#save').onclick = () => patch({ amend: { docCode: val('amCode'), docTitle: val('amTitle'), clause: val('amClause'), kind: val('amKind'), status: val('amSt'), by: val('amBy'), text: val('amText') } });
-          },
-        };
-      },
       vote: () => {
         const v = S.vote;
         const t = { for: 0, against: 0, abstain: 0, absent: 0 }; Object.values(v.votes).forEach((c) => { t[c] += 1; });

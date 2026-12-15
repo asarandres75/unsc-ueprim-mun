@@ -7,8 +7,7 @@ const ROSTER = require('../public/js/roster.json');
 
 const KEY = 'unsc:display';
 const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
-const MODES = ['standby', 'gsl', 'mod', 'unmod', 'docs', 'approval', 'formal', 'amend', 'vote', 'outcome', 'announce', 'suspend', 'adjourn'];
-const TIMERS = ['gsl', 'modTotal', 'modSpeaker', 'unmod', 'suspend'];
+const MODES = ['standby', 'gsl', 'mod', 'unmod', 'docs', 'approval', 'formal', 'amend', 'vote', 'outcome', 'announce'];
 const CHOICES = ['for', 'against', 'abstain', 'absent'];
 const DOC_STATUS = ['submitted', 'review', 'approved', 'returned'];
 const AMD_KIND = ['add', 'modify', 'strike'];
@@ -28,7 +27,7 @@ const timer = (sec) => ({ total: sec, left: sec, endsAt: 0 });
 function defaults() {
   return {
     v: 0, at: 0, mode: 'standby',
-    conf: { committee: 'United Nations Security Council', session: 'Second Mock Simulation', topic: 'Military Competition in Outer Space', edition: 'UEPRIM-MUN IV Edition 2026-2027', standbyText: 'The session will begin shortly' },
+    conf: { committee: 'United Nations Security Council', session: 'Second Mock Simulation', topic: 'Military Competition in Outer Space', edition: 'UEPRIM-MUN IV Edition 2026-2027' },
     settings: { members: defaultMembers(), thrRes: 6, thrOther: 6 },
     gsl: { speaker: '', queue: [], show: true, timer: timer(90) },
     mod: { topic: '', speaker: '', totalMin: 10, speakSec: 60, show: true, showSpeaker: true, total: timer(600), speakerT: timer(60) },
@@ -40,8 +39,6 @@ function defaults() {
     vote: { subject: 'res', code: '', title: '', votes: {}, revealed: false },
     outcome: null,
     announce: { title: '', text: '' },
-    suspend: { text: '', resumes: '', show: false, timer: timer(600) },
-    adjourn: { text: 'Thank you, distinguished delegates.' },
   };
 }
 
@@ -79,7 +76,7 @@ function clean(s) {
   const ids = members.map((m) => m.id);
   const id = (v) => (ids.includes(v) ? v : '');
   const conf = obj(s.conf);
-  const gsl = obj(s.gsl); const mod = obj(s.mod); const unmod = obj(s.unmod); const sus = obj(s.suspend);
+  const gsl = obj(s.gsl); const mod = obj(s.mod); const unmod = obj(s.unmod);
   const amend = obj(s.amend); const vote = obj(s.vote);
   const votes = {};
   for (const [k, v] of Object.entries(obj(vote.votes))) if (ids.includes(k) && CHOICES.includes(v)) votes[k] = v;
@@ -97,7 +94,7 @@ function clean(s) {
     v: int(s.v, 0, 1e12, 0), at: int(s.at, 0, 9e15, 0), mode: pick(s.mode, MODES, 'standby'),
     conf: {
       committee: line(conf.committee, 80) || D.conf.committee, session: line(conf.session, 80), topic: line(conf.topic, 140),
-      edition: line(conf.edition, 80), standbyText: line(conf.standbyText, 140),
+      edition: line(conf.edition, 80),
     },
     settings: { members, thrRes: int(settings.thrRes, 1, 30, 6), thrOther: int(settings.thrOther, 1, 30, 6) },
     gsl: { speaker: id(gsl.speaker), queue: arr(gsl.queue).filter((x) => ids.includes(x)).slice(0, 40), show: gsl.show !== false, timer: cleanTimer(gsl.timer, D.gsl.timer) },
@@ -116,8 +113,6 @@ function clean(s) {
     vote: { subject: pick(vote.subject, SUBJECTS, 'res'), code: line(vote.code, 60), title: line(vote.title, 220), votes, revealed: Boolean(vote.revealed) },
     outcome,
     announce: { title: line(obj(s.announce).title, 120), text: str(obj(s.announce).text, 800) },
-    suspend: { text: line(sus.text, 200), resumes: line(sus.resumes, 40), show: Boolean(sus.show), timer: cleanTimer(sus.timer, D.suspend.timer) },
-    adjourn: { text: line(obj(s.adjourn).text, 200) },
   };
 }
 
@@ -172,7 +167,7 @@ function runTimer(t, op, sec, now) {
   if (op === 'add') { const n = Math.max(0, left + int(sec, -3600, 3600, 0)); return t.endsAt ? { ...t, left: n, endsAt: now + n * 1000 } : { ...t, left: n }; }
   return t;
 }
-const timerRef = (s, which) => ({ gsl: [s.gsl, 'timer'], modTotal: [s.mod, 'total'], modSpeaker: [s.mod, 'speakerT'], unmod: [s.unmod, 'timer'], suspend: [s.suspend, 'timer'] }[which]);
+const timerRef = (s, which) => ({ gsl: [s.gsl, 'timer'], modTotal: [s.mod, 'total'], modSpeaker: [s.mod, 'speakerT'], unmod: [s.unmod, 'timer'] }[which]);
 
 async function hallJSON(key) {
   const flat = (await L.kv(['HGETALL', key])) || [];

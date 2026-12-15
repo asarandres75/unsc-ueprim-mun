@@ -1058,7 +1058,7 @@
     const SCREENS = [
       ['standby', 'Standby'], ['gsl', "General Speakers' List"], ['mod', 'Moderated caucus'], ['unmod', 'Unmoderated caucus'],
       ['docs', 'Document submission'], ['approval', 'Draft resolution review'], ['formal', 'Formal session'], ['amend', 'Amendment'],
-      ['vote', 'Voting'], ['outcome', 'Final outcome'], ['announce', 'Announcement'], ['suspend', 'Suspension'], ['adjourn', 'Adjournment'],
+      ['vote', 'Voting'], ['outcome', 'Final outcome'], ['announce', 'Announcement'],
     ];
     const NAMES = Object.fromEntries(SCREENS);
     let edit = SCREENS.some(([k]) => k === sub) || sub === 'setup' ? sub : 'standby';
@@ -1104,7 +1104,7 @@
     const timerBox = (which, t, label) => `<div class="cd-timer"><div class="cd-timer-l">${label}</div><div class="cd-clock" data-ct="${which}">${mmss(left(t))}</div>
       <div class="cd-tbtns">${t.endsAt ? `<button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="pause">Pause</button>` : `<button class="btn btn-primary btn-sm" data-tm="${which}" data-op="start">Start</button>`}
       <button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="reset">Reset</button><button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="add" data-s="-15">-15s</button><button class="btn btn-ghost btn-sm" data-tm="${which}" data-op="add" data-s="15">+15s</button></div></div>`;
-    const timerOf = (w) => ({ gsl: S.gsl.timer, modTotal: S.mod.total, modSpeaker: S.mod.speakerT, unmod: S.unmod.timer, suspend: S.suspend.timer }[w]);
+    const timerOf = (w) => ({ gsl: S.gsl.timer, modTotal: S.mod.total, modSpeaker: S.mod.speakerT, unmod: S.unmod.timer }[w]);
     const freshTimer = (sec) => ({ total: sec, left: sec, endsAt: 0 });
     const docFields = (d) => `
       ${drafts.length ? `<div class="field"><label class="f">Fill from the Formal Session</label><select class="input" id="dPick"><option value="">Choose a draft resolution</option>${drafts.map((x, i) => `<option value="${i}">${esc(x.title)}${x.code ? ' (' + esc(x.code) + ')' : ''}</option>`).join('')}</select></div>` : ''}
@@ -1125,9 +1125,8 @@
 
     const editors = {
       standby: () => ({
-        html: `<div class="field"><label class="f">Line under the session name</label><input class="input" id="sbText" value="${esc(S.conf.standbyText)}" placeholder="The session will begin shortly"></div>
-          <button class="btn btn-gold" id="save">Save</button>`,
-        wire() { $('#save').onclick = () => patch({ conf: { standbyText: val('sbText') } }); },
+        html: '<p class="sub" style="margin:0">The United Nations emblem floating over the Earth, with no text. Use it before the session, during suspensions and after adjournment.</p>',
+        wire() {},
       }),
       gsl: () => {
         const g = S.gsl;
@@ -1285,24 +1284,6 @@
           <div class="field"><label class="f">Text</label><textarea class="input" id="anX" rows="4">${esc(S.announce.text)}</textarea></div>
           <button class="btn btn-gold" id="save">Save</button>`,
         wire() { $('#save').onclick = () => patch({ announce: { title: val('anT'), text: val('anX') } }); },
-      }),
-      suspend: () => {
-        const s = S.suspend;
-        return {
-          html: `<div class="field"><label class="f">Text (optional)</label><input class="input" id="suT" value="${esc(s.text)}" placeholder="Write..."></div>
-            <div class="form-grid cd-2"><div><label class="f">Resumes at (shown when the countdown is off)</label><input class="input" id="suR" value="${esc(s.resumes)}" placeholder="3:45 PM"></div>
-            <div><label class="f">Countdown minutes</label><input class="input" id="suMin" type="number" min="1" max="240" value="${Math.round(s.timer.total / 60)}"></div></div>
-            <div class="cd-row"><button class="btn btn-gold" id="save">Save</button>${toggle('suShow', s.show, 'Project the countdown')}</div>
-            ${timerBox('suspend', s.timer, 'Time until the session resumes')}`,
-          wire() {
-            $('#save').onclick = () => { const min = Number(val('suMin')); patch({ suspend: { text: val('suT'), resumes: val('suR'), show: $('#suShow').checked, ...(min * 60 !== s.timer.total ? { timer: freshTimer(min * 60) } : {}) } }); };
-            $('#suShow').onchange = (e) => patch({ suspend: { show: e.target.checked } }, false);
-          },
-        };
-      },
-      adjourn: () => ({
-        html: `<div class="field"><label class="f">Closing line</label><input class="input" id="adT" value="${esc(S.adjourn.text)}" placeholder="Write..."></div><button class="btn btn-gold" id="save">Save</button>`,
-        wire() { $('#save').onclick = () => patch({ adjourn: { text: val('adT') } }); },
       }),
       setup: () => {
         const c = S.conf; const st = S.settings;

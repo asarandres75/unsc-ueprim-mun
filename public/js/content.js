@@ -30,12 +30,6 @@ window.SITE = {
   homeVideo: { src: 'media/day-20.mp4', poster: 'media/day-20-poster.jpg' },
   gavellingList: ['China', 'Colombia', 'DR Congo', 'France', 'Haiti', 'Latvia', 'Pakistan', 'Russia', 'United Kingdom', 'United States'],
   documents: [
-    { group: 'MOCK SESSION #2: Military Competition in Outer Space', current: true, items: [
-      ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
-      ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
-      ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
-      ['Mission Log II', 'docs/mission-log-ii.pdf'],
-    ]},
     { group: 'Start here', items: [
       ['Security Council Handbook', 'docs/unsc-handbook.pdf'],
       ['Handbook references', 'docs/handbook-references.pdf'],
@@ -60,8 +54,12 @@ window.SITE = {
       ['Declaration example: Russian Federation', 'docs/declaration-example-russia.pdf'],
       ['Russian declaration with Presidency notes', 'docs/declaration-russia-notes.pdf'],
       ['Resolution example (Spanish)', 'docs/resolution-example-spanish.pdf'],
+      ['Resolution example: FIFA Committee', 'docs/resolution-example-fifa.docx'],
+      ['Route page example', 'docs/route-page-example.pdf'],
       ['Multilateral declaration example (Spanish)', 'docs/multilateral-declaration-example-spanish.pdf'],
+      ['Multilateral declaration example: FIFA Committee', 'docs/multilateral-declaration-example-fifa.pdf'],
       ['Power of attorney example: South Africa', 'docs/power-of-attorney-example-south-africa.pdf'],
+      ['Statement on the Exercise of the VETO example: Russian Federation', 'docs/veto-statement-example-russia.pdf'],
     ]},
     { group: 'Templates', items: [
       ['Position paper template', 'docs/position-paper-template.docx'],
@@ -77,6 +75,14 @@ window.SITE = {
       ['Myanmar Draft Resolution A with Presidency notes', 'docs/myanmar-resolution-a-notes.pdf'],
       ['Myanmar Draft Resolution B', 'docs/myanmar-resolution-b.pdf'],
       ['Myanmar Draft Resolution B with Presidency notes', 'docs/myanmar-resolution-b-notes.pdf'],
+    ]},
+    { group: 'MOCK SESSION #2: Military Competition in Outer Space', items: [
+      ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
+      ['UNSC briefing', 'docs/outer-space-briefing.pdf'],
+      ['General Assembly official resolution (A/RES/77/41)', 'docs/ga-resolution-77-41.pdf'],
+      ['Mission Log II', 'docs/mission-log-ii.pdf'],
+      ['Council resolution A/RES/77/41', 'docs/outer-space-resolution-ares-77-41.pdf'],
+      ['Multilateral Declaration: Haiti, United Kingdom and France', 'docs/outer-space-multilateral-declaration.pdf'],
     ]},
     { group: 'Other', items: [
       ['Day 18 presentation', 'docs/day-18-presentation.pdf'],
@@ -155,8 +161,8 @@ window.SITE = {
       { day: '14–16', title: 'Mock Session #1: Myanmar', text: 'Our first full simulation over three sessions, on the protection of civilians, ethnic conflict and the restoration of democratic governance in Myanmar. It closed with a Tour de Table, two competing draft resolutions, one from Haiti and the United States and one from China, and a formal vote.', docs: ['docs/myanmar-background.pdf', 'docs/myanmar-resolution-a.pdf', 'docs/myanmar-resolution-b.pdf'] },
       { day: '17', title: 'Advanced resolution writing and the VETO', text: 'Feedback on both Myanmar resolutions, a class on resolutions, declarations and amendments, the VETO and how it is presented, and a workshop where groups found and fixed the flaws in real clauses.', docs: ['docs/draft-resolution-guide.pdf', 'docs/declaration-guide.pdf', 'docs/veto-statement-format.docx'] },
       { day: '18', title: 'Strategy session', text: 'Individual and small-group strategy meetings to refine opening speeches and prepare for specific voting scenarios, a second look at Topics A and B and the new website, a presentation on how national interests shape negotiations, a diplomatic roundtable, and a short class for the P5 on how the Motion to exercise the VETO works.', docs: ['docs/day-18-presentation.pdf', 'docs/strategy-session-instructions.pdf', 'docs/veto-statement-format.docx'] },
-      { day: '19–21', title: 'Mock Session #2: Military Competition in Outer Space', docs: ['docs/outer-space-topic.pdf'], text: 'Outer space has become an increasingly important place for military and political competition. As nations expand their anti-satellite capabilities (ASAT), concerns arise regarding the potential escalation of an arms race, the generation of orbital debris and the vulnerability of essential satellite infrastructure, including telecommunications, navigation and emergency response systems.' },
-      { day: '22', title: 'Mock Session #2 feedback, diplomatic strategy and persuasive arguments', text: 'We review how each delegation performed in the second mock simulation and how its resolutions held up, then move into an interactive workshop on diplomatic influence, strategic negotiation, persuasive argumentation, national interests and consensus-building. Delegates then apply these techniques to the official UNSC topics to prepare for the conference.', upcoming: true },
+      { day: '19–22', title: 'Mock Session #2: Military Competition in Outer Space', docs: ['docs/outer-space-topic.pdf'], text: 'Outer space has become an increasingly important place for military and political competition. As nations expand their anti-satellite capabilities (ASAT), concerns arise regarding the potential escalation of an arms race, the generation of orbital debris and the vulnerability of essential satellite infrastructure, including telecommunications, navigation and emergency response systems.' },
+      { day: '22–23', title: 'Mock Session #2 feedback, diplomatic strategy and persuasive arguments', text: 'We review how each delegation performed in the second mock simulation and how its resolutions held up, then move into an interactive workshop on diplomatic influence, strategic negotiation, persuasive argumentation, national interests and consensus-building. Delegates then apply these techniques to the official UNSC topics to prepare for the conference.' },
     ],
   },
 

@@ -45,11 +45,6 @@ module.exports = async (req, res) => {
       }
     }
 
-    if (key === 'mysanctions' && req.method === 'GET') {
-      const all = await L.getJSON('sanctions', []);
-      return L.send(res, 200, { value: all.filter((s) => s.country === user.id) });
-    }
-
     if (ADMIN_KEYS.includes(key)) {
       if (!isAdmin) return L.send(res, 403, { error: 'This part is for the Presidency only.' });
       if (req.method === 'GET') return L.send(res, 200, { value: await L.getJSON(key, key === 'internal' ? [] : []) });

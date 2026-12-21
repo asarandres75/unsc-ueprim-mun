@@ -69,7 +69,6 @@
         try { const j = await api('/api/data?key=' + key); return j.value == null ? fallback : j.value; }
         catch (e) { if (e.status === 401) return logout(true); if (e.status !== 503) throw e; session.storage = false; }
       }
-      if (key === 'mysanctions') return (ls.get(localKey('sanctions'), []) || []).filter((s) => s.country === session.user.id);
       return ls.get(localKey(key), fallback);
     },
     async put(key, value) {
@@ -284,7 +283,6 @@
       <h2 class="sec-t">Events</h2>
       <div id="events" class="events"><p class="muted">Loading...</p></div>
       ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}
-      ${u.role === 'delegate' ? '<div id="myRecord"></div>' : ''}
       <h2 class="sec-t">Public notes</h2>
       <form class="panel post-form" id="postForm">
         <input class="input" id="pTitle" maxlength="140" placeholder="Title">
@@ -297,11 +295,10 @@
       <div id="board" class="board-pub"><p class="muted">Loading...</p></div>`, '#/');
 
     wireVideoPlayer();
-    // notice, events, record and board load in parallel
-    const [notice, events, mine, board] = await Promise.all([
+    // notice, events and board load in parallel
+    const [notice, events, board] = await Promise.all([
       store.get('notice', null).catch(() => null),
       store.get('events', null).catch(() => null),
-      u.role === 'delegate' ? store.get('mysanctions', []).catch(() => []) : Promise.resolve([]),
       loadBoard(),
     ]);
     if (app !== myApp) return;
@@ -313,12 +310,6 @@
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
     $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
-    if (u.role === 'delegate') {
-      const w = mine.filter((s) => s.type === 'written').length; const f = mine.filter((s) => s.type === 'formal').length;
-      $('#myRecord').innerHTML = `<div class="panel" style="margin-top:14px"><h2>Your conduct record</h2><p class="sub" style="margin:0">${mine.length === 0
-        ? 'The delegation has no warnings on record.'
-        : `The delegation has ${w} written warning${w === 1 ? '' : 's'} and ${f} formal warning${f === 1 ? '' : 's'} on record. Two written warnings add up to a formal one. If you think something is wrong, talk to UNSC Presidency after sessions or internally.`}</p></div>`;
-    }
     drawBoard(board);
 
     const fileIn = $('#pFile');

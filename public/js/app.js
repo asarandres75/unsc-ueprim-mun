@@ -122,7 +122,7 @@
         ${col('The Council', [['Security Council Handbook', HANDBOOK, true], ['Rules of Procedure', '#/procedure'], ['Documents', '#/documents'], ['PRE-MUN Sessions', '#/sessions']])}
         ${col('Contact', [['Chair, Co-Chair and Secretary', '#/contacts']])}
       </div></div>
-      <div class="uf-bot"><div class="uf-in"><nav><a href="${HANDBOOK}" target="_blank" rel="noopener">Handbook</a><a href="#/procedure">Rules of Procedure</a><a href="#/contacts">Contacts</a></nav><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></div></div>
+      <div class="uf-bot"><div class="uf-in"><nav><a href="${HANDBOOK}" target="_blank" rel="noopener">Handbook</a><a href="docs/estatuto-general-oficial.pdf" target="_blank" rel="noopener">Estatuto General</a></nav><img src="assets/ueprim-logos-white.png" alt="UEPRIM 50 years and UEPRIM MUN"></div></div>
     </footer>`;
   }
   function pageHead(kicker, title, right = '') {
@@ -308,10 +308,8 @@
       <article class="today"><div class="td-day"><small>Day</small><b>${esc(today.day)}</b></div><div class="td-body"><h3>${esc(today.title)}</h3><p>${esc(today.text)}</p>
         <div class="td-foot">${(today.docs || []).map((p) => `<a class="pill" href="${p}" target="_blank" rel="noopener">${I.dl} ${esc(docName(p))}</a>`).join('')}<a class="td-all" href="#/sessions">Full PRE-MUN calendar ${I.arrow}</a></div></div></article>` : ''}
       <h2 class="sec-t">Events</h2>
-      <div id="events" class="events"><p class="muted">Loading...</p></div>
-      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}`, '#/');
+      <div id="events" class="events"><p class="muted">Loading...</p></div>`, '#/');
 
-    wireVideoPlayer();
     const [notice, events] = await Promise.all([
       store.get('notice', null).catch(() => null),
       store.get('events', null).catch(() => null),

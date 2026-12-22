@@ -26,6 +26,11 @@
   const sponsors = (d) => `<div class="ppl-wrap">${people('Submitters', d.submitters)}${people('Co-submitters', d.cosubmitters)}${people('Signatories', d.signatories)}</div>`;
   const clock = (key, label, cls = '') => `<div class="clk ${cls}"><div class="clk-d" data-t="${key}"></div>${label ? `<div class="lbl">${label}</div>` : ''}</div>`;
   const today = () => new Date(now());
+  const frame = (head, itemA, itemB, body, foot) => `<div class="board">
+    <div class="b-head"><span>${head}</span><span>${dateStr()}</span><span data-clock></span></div>
+    ${itemA || itemB ? `<div class="b-item"><span>${itemA}</span><span class="b-title">${itemB}</span></div>` : ''}
+    <div class="b-main">${body}</div>
+    ${foot ? `<div class="b-foot">${foot}</div>` : ''}</div>`;
   const dateStr = () => today().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
 
   const screens = {
@@ -33,30 +38,35 @@
     standby() {
       return `<div class="sb"><div class="sb-sweep"></div><div class="sb-ring"></div><img class="sb-logo" src="assets/un-emblem-white.svg" alt=""></div>`;
     },
+    // Every screen below shares the frame of the General Assembly voting board:
+    // lavender header with the date and clock, a dark item line, the body, and a footer of boxes.
     gsl() {
       const g = st.gsl;
-      const q = g.queue.filter((x) => x !== g.speaker).slice(0, 6);
+      const q = g.queue.filter((x) => x !== g.speaker).slice(0, 5);
       const m = g.speaker ? member(g.speaker) : null;
-      return `<div class="gsl">
-        <div class="spk-card">${m ? `<div class="spk-flag">${flag(g.speaker, 'fl-xl')}</div>` : '<div class="spk-flag empty"><img src="assets/un-emblem-white.svg" alt=""></div>'}</div>
-        ${g.show ? `<div class="timer-box"><div class="lbl">Speaking time</div>${clock('gsl', '', 'xl')}<div class="prog"><span data-bar="gsl"></span></div></div>` : ''}
-      </div>
-      <div class="l3"><div class="l3-name">${m ? esc(m.official || m.name) : 'The list is open'}</div><div class="l3-role">${m ? 'Representative of ' + esc(m.name) + ', General Speakers\' List' : 'General Speakers\' List'}</div></div>
-      ${q.length ? `<div class="ticker"><span class="tk-l">Next speakers</span>${q.map((id, i) => `<span class="nm"><b>${i + 1}</b>${flag(id)}${esc(member(id).name)}</span>`).join('')}</div>` : ''}`;
+      return frame("General Speakers' List", m ? 'Speaker' : 'The list is open', m ? esc(m.official || m.name) : '',
+        `<div class="g-body">
+          <div class="g-spk">${m ? flag(g.speaker, 'fl-xl') : '<span class="fl fl-xl fl-none"></span>'}<div class="g-name">${m ? esc(m.name) : 'Awaiting a speaker'}</div></div>
+          ${g.show ? `<div class="g-timer"><div class="g-tl">Speaking time</div><div class="clk-d" data-t="gsl"></div><div class="prog"><span data-bar="gsl"></span></div></div>` : ''}
+        </div>`,
+        q.length ? `<span class="b-lbl">Next</span>${q.map((id, i) => `<div class="tot rec"><span class="mk">${i + 1}</span>${esc(member(id).name)}</div>`).join('')}` : '<span class="b-lbl">No more delegations on the list</span>');
     },
     docs() {
       const list = st.docs.list;
-      return `<div class="kick">Document submission</div><h1 class="ttl sm">Draft resolutions</h1>
-      ${list.length ? `<div class="tbl"><div class="tr th"><span>Document</span><span>Title</span><span>Submitters</span><span>Status</span></div>
-        ${list.map((d) => `<div class="tr"><span class="code">${esc(d.code || 'Pending')}</span><span class="t">${esc(d.title)}</span><span class="subs">${names(d.submitters)}</span><span class="st ${esc(d.status)}">${DOC_STATUS[d.status]}</span></div>`).join('')}</div>`
-        : '<div class="word dim">No drafts submitted yet</div>'}`;
+      const counts = { submitted: 0, review: 0, approved: 0, returned: 0 }; list.forEach((d) => { counts[d.status] += 1; });
+      return frame('Document submission', 'Draft resolutions', `${list.length} ${list.length === 1 ? 'document' : 'documents'}`,
+        list.length ? `<div class="d-tbl"><div class="d-tr d-th"><span>Document</span><span>Title</span><span>Submitters</span><span>Status</span></div>
+          ${list.map((d) => `<div class="d-tr"><span class="code">${esc(d.code || 'Pending')}</span><span class="t">${esc(d.title)}</span><span class="subs">${d.submitters.map((id) => esc(member(id).name)).join(', ')}</span><span class="st ${esc(d.status)}"><i></i>${DOC_STATUS[d.status]}</span></div>`).join('')}</div>`
+          : '<div class="b-empty">No drafts submitted yet</div>',
+        `<div class="tot for"><span class="mk">+</span>Approved: <b>${counts.approved}</b></div><div class="tot abstain"><span class="mk">R</span>Under review: <b>${counts.review + counts.submitted}</b></div><div class="tot against"><span class="mk">&minus;</span>Returned: <b>${counts.returned}</b></div>`);
     },
     approval() {
-      const d = st.doc; const a = st.approval;
-      return `<div class="kick">Draft resolution review</div>
-      <h1 class="ttl">${esc(d.title || 'Untitled draft')}</h1>${d.code ? `<div class="code big">${esc(d.code)}</div>` : ''}
-      <div class="decision ${a.status === 'approved' ? 'ok' : 'no'}">${a.status === 'approved' ? 'Approved for debate' : 'Returned to the submitters'}</div>
-      ${a.note ? `<p class="txt">${esc(a.note)}</p>` : ''}${sponsors(d)}`;
+      const d = st.doc; const a = st.approval; const ok = a.status === 'approved';
+      const row = (label, ids) => (ids && ids.length ? `<div class="p-row"><span class="p-l">${label}</span><span class="p-n">${ids.map((id) => esc(member(id).name)).join(', ')}</span></div>` : '');
+      return frame('Draft resolution review', d.code ? esc(d.code) : 'Draft resolution', esc(d.title || 'Untitled draft'),
+        `<div class="a-body"><div class="a-title">${esc(d.title || 'Untitled draft')}</div>${a.note ? `<div class="a-note">${esc(a.note)}</div>` : ''}
+          <div class="p-tbl">${row('Submitters', d.submitters)}${row('Co-submitters', d.cosubmitters)}${row('Signatories', d.signatories)}</div></div>`,
+        `<div class="tot ${ok ? 'for' : 'against'} big"><span class="mk">${ok ? '+' : '&minus;'}</span>${ok ? 'Approved for debate' : 'Returned to the submitters'}</div>`);
     },
     vote() {
       const v = st.vote; const t = v.tally; const ms = st.settings.members;
@@ -74,22 +84,19 @@
     },
     outcome() {
       const o = st.outcome;
-      if (!o) return '<div class="center"><div class="word dim">Awaiting the result</div></div>';
+      if (!o) return frame('Voting result', '', '', '<div class="b-empty">Awaiting the result</div>', '');
       const reason = o.result === 'veto' ? `Vetoed by ${o.vetoBy.map((id) => esc(member(id).official || member(id).name)).join(' and ')}`
         : o.result === 'insufficient' ? `Insufficient affirmative votes, ${o.threshold} required` : `${o.threshold} affirmative votes required`;
-      return `<div class="res">
-        <div class="res-item"><span>${SUBJECT[o.subject]}${o.code ? ' ' + esc(o.code) : ''}</span>${esc(o.title)}</div>
-        <div class="res-main">
+      return frame('Voting result', `${SUBJECT[o.subject]}${o.code ? ' ' + esc(o.code) : ''}`, esc(o.title), `<div class="res-main">
           <div class="res-tbl"><div class="res-h">Voting Result:</div>
             <div class="res-r"><span>In favour</span><b>${o.for}</b></div><div class="res-r"><span>Against</span><b>${o.against}</b></div>
             <div class="res-r"><span>Abstention</span><b>${o.abstain}</b></div><div class="res-r"><span>Absent</span><b>${o.absent}</b></div></div>
-          <div class="res-v ${o.result === 'adopted' ? 'ok' : 'no'}"><div class="verdict">${o.result === 'adopted' ? 'Adopted' : 'Not adopted'}</div><div class="why">${reason}</div>
-            </div>
-        </div></div>`;
+          <div class="res-v ${o.result === 'adopted' ? 'ok' : 'no'}"><div class="verdict">${o.result === 'adopted' ? 'Adopted' : 'Not adopted'}</div><div class="why">${reason}</div></div>
+        </div>`, '');
     },
     announce() {
       const a = st.announce;
-      return `<div class="center"><div class="kick">Announcement</div><h1 class="ttl c big">${esc(a.title || 'Announcement')}</h1>${a.text ? `<p class="txt c">${esc(a.text).replace(/\n/g, '<br>')}</p>` : ''}</div>`;
+      return frame('Announcement', '', '', `<div class="n-body"><div class="n-title">${esc(a.title || 'Announcement')}</div>${a.text ? `<div class="n-text">${esc(a.text).replace(/\n/g, '<br>')}</div>` : ''}</div>`, '');
     },
   };
 
@@ -98,8 +105,7 @@
   function render() {
     const body = (screens[st.mode] || screens.standby)();
     stage.className = 'm-' + st.mode;
-    const board = st.mode === 'vote' || st.mode === 'outcome';
-    stage.innerHTML = st.mode === 'standby' ? body : `<div class="screen${board ? ' board-screen' : ' feed'}">${board ? '' : bug()}${body}</div>`;
+    stage.innerHTML = st.mode === 'standby' ? body : `<div class="screen board-screen">${body}</div>`;
     tick();
   }
 

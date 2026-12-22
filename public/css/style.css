@@ -963,3 +963,93 @@ main.enter { animation: pageIn .26s var(--ease-out); }
 .rd-out { background: var(--mist); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
 .rd-out p { margin: 4px 0 0; font-family: var(--serif); font-size: 16px; line-height: 1.55; }
 .rd-actions { display: flex; justify-content: flex-end; }
+
+/* =========================================================
+   2026-12-22, fourth pass: the Security Council site palette and square corners.
+   Colours read from main.un.org/securitycouncil: text #404040, greys #f5f5f5 / #e6e6e6 / #bfbfbf,
+   dark blue #1c4969, link blue #0a5a82, UN blue #009edb, light blue band #f2fafd.
+   ========================================================= */
+:root {
+  --navy-900: #1c4969; --navy-800: #1c4969; --navy-700: #0a5a82; --navy-600: #0a5a82; --navy-500: #009edb;
+  --ink: #404040; --ink-soft: #666; --line: #d9d9d9; --mist: #f5f5f5; --un-50: #f2fafd; --un-700: #0a5a82;
+  --radius: 0; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.06);
+}
+*, *::before, *::after { border-radius: 0 !important; }
+.ripple, .chip-user, .chip-user .av, .chip-user img, .tl::before, .uf-col li::before, .drop-ic, .flag, .dot-live, .cd-live::before { border-radius: 50% !important; }
+.chip-user { border-radius: 999px !important; }
+body { background: #fff; color: var(--ink); }
+a { color: var(--un-700); }
+
+/* top strip and header, as on the Council site */
+.un-strip { background: #fff; color: #404040; border-bottom: 4px solid var(--un); }
+.un-strip-in span:last-child { color: #404040; opacity: 1; }
+.topbar { background: #fff; border-bottom: 0; }
+.brand-un { color: #404040; }
+.brand-sc { color: #404040; font-weight: 400; }
+.brand-rule { background: #404040; }
+@media (min-width: 981px) {
+  .topbar-in { flex-wrap: wrap; padding-bottom: 0; row-gap: 12px; }
+  .nav { order: 3; width: 100%; margin: 0; background: #f5f5f5; flex-wrap: nowrap; justify-content: flex-start; gap: 0; }
+  .nav a { padding: 14px 18px; border-radius: 0; font-weight: 500; color: #404040; font-size: 15px; }
+  .nav a:hover { background: #e6e6e6; color: #404040; }
+  .nav a.on { background: #e6e6e6; color: #404040; font-weight: 700; }
+  .nav a.admin { color: #404040; }
+  .nav-ind { bottom: 0; height: 4px; }
+  .nav .who { margin-left: auto; padding-right: 10px; }
+  .topbar.scrolled .topbar-in { row-gap: 6px; padding-top: 6px; }
+}
+.chip-user { background: #e6e6e6; color: #404040; }
+.chip-user .av { background: var(--navy-800); }
+.linkbtn { color: #404040; }
+.menu-btn { background: #f5f5f5; color: #404040; }
+
+/* page titles: light blue band with dark grey condensed heading */
+.page-head { background: #f2fafd; color: #404040; padding: 26px 28px; border-left: 4px solid var(--un); }
+.page-head::after { background-image: url('../assets/un-emblem.svg'); opacity: .07; }
+.page-head h1 { color: #404040; text-transform: none; letter-spacing: 0; font-size: clamp(28px, 3.6vw, 40px); font-weight: 700; }
+.page-head h1::after { background: var(--un); }
+.page-head .k { color: var(--un-700); }
+.page-head .btn-primary { background: var(--navy-800); color: #fff; }
+.page-head .btn-primary:hover { background: var(--un-700); }
+.page-head .btn-ghost { color: var(--navy-800); border-color: #bfbfbf; }
+
+/* home hero and Dais heads in the Council's dark blue */
+.hero, .hub-head, .admin-head { background: #1c4969; box-shadow: none; }
+.hero-bg::after { display: none; }
+.stats { background: #0a5a82; border-top: 0; }
+.stat + .stat { border-left-color: rgba(255,255,255,.2); }
+.hero-rule, .hub-head .gold-line { background: var(--un); }
+.hub-head .btn-gold { background: #fff; color: #1c4969; }
+
+/* buttons, cards and panels */
+.btn-primary { background: #1c4969; }
+.btn-primary:hover { background: #0a5a82; box-shadow: none; }
+.btn-ghost { border-color: #bfbfbf; color: #1c4969; }
+.btn-ghost:hover { background: #f5f5f5; }
+.panel, .doc, .topic, .today, .event, .tl, .contact, .rd, .rd-kind, .search, .input, .tabs, .card-link { border-color: #d9d9d9; }
+.panel, .event, .today, .topic { box-shadow: none; }
+.doc:hover, .topic:hover, .rd:hover, .card-link:hover, .rd-kind:hover { border-color: var(--un); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+.cover-thumb { background: #f5f5f5; border-bottom-color: #d9d9d9; }
+.tp-code { background: #1c4969; }
+.topic:hover .tp-code { background: var(--un); }
+.td-day { background: #f2fafd; color: #1c4969; }
+.today { border-left-color: var(--un); }
+.sec-t { color: #404040; font-size: 22px; letter-spacing: 0; text-transform: none; }
+.sec-t::before { width: 4px; height: 20px; }
+.doc-group h2 { color: #404040; font-size: 24px; }
+.tabs { background: #f5f5f5; border-color: #f5f5f5; padding: 0; gap: 0; }
+.tabs a, .tabs button { padding: 12px 16px; color: #404040; font-weight: 500; border-bottom: 4px solid transparent !important; }
+.tabs a:hover, .tabs button:hover { background: #e6e6e6; color: #404040; }
+.tabs .on, .tabs a.on { background: #e6e6e6; color: #404040; font-weight: 700; box-shadow: none; border-bottom-color: var(--un) !important; }
+.tabs .on:hover { background: #e6e6e6; color: #404040; }
+#adm .panel, .cd .panel, .up-panel { border-top: 4px solid var(--un); }
+.banner { border-radius: 0; }
+.banner.info { background: #f2fafd; border-color: #cfe8f5; border-left-color: var(--un); }
+
+/* sign-in in the Council's dark blue, card with a UN blue edge */
+.cover { background: #1c4969; }
+.login-card { border-top: 4px solid var(--un); }
+.seg { background: #f5f5f5; }
+.seg-thumb { box-shadow: 0 0 0 1px #d9d9d9; }
+.seg button[aria-pressed="true"] { color: #1c4969; }
+.gold-rule.un-rule { background: var(--un); }

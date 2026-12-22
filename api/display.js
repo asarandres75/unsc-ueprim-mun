@@ -1,17 +1,15 @@
 // Conference Display: the projector screen and the Dais control panel that drives it.
 // GET without a Dais token returns only what is meant for the projector (hidden votes stay hidden).
-// GET with a Dais token (?admin=1) returns the full state plus Formal Session items to import.
+// GET with a Dais token (?admin=1) returns the full state.
 // Every POST needs a Dais token, checked here on the server.
 const L = require('./_lib');
 const ROSTER = require('../public/js/roster.json');
 
 const KEY = 'unsc:display';
 const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
-const MODES = ['standby', 'gsl', 'mod', 'unmod', 'docs', 'approval', 'formal', 'vote', 'outcome', 'announce'];
+const MODES = ['standby', 'gsl', 'docs', 'approval', 'vote', 'outcome', 'announce'];
 const CHOICES = ['for', 'against', 'abstain', 'absent'];
 const DOC_STATUS = ['submitted', 'review', 'approved', 'returned'];
-const AMD_KIND = ['add', 'modify', 'strike'];
-const AMD_STATUS = ['pending', 'friendly', 'unfriendly', 'disallowed', 'adopted', 'rejected'];
 const SUBJECTS = ['res', 'amd', 'proc'];
 
 const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, (m) => (m.includes('\n') ? '\n' : ' ')).trim().slice(0, n);
@@ -27,15 +25,12 @@ const timer = (sec) => ({ total: sec, left: sec, endsAt: 0 });
 function defaults() {
   return {
     v: 0, at: 0, mode: 'standby',
-    conf: { committee: 'United Nations Security Council', session: 'Second Mock Simulation', topic: 'Military Competition in Outer Space', edition: 'UEPRIM-MUN IV Edition 2026-2027' },
+    conf: { committee: 'United Nations Security Council', session: '', topic: '', edition: 'UEPRIM-MUN IV Edition 2026-2027' },
     settings: { members: defaultMembers(), thrRes: 6, thrOther: 6 },
     gsl: { speaker: '', queue: [], show: true, timer: timer(90) },
-    mod: { topic: '', speaker: '', totalMin: 10, speakSec: 60, show: true, showSpeaker: true, total: timer(600), speakerT: timer(60) },
-    unmod: { topic: '', show: true, timer: timer(600) },
     docs: { list: [] },
-    doc: { code: '', title: '', submitters: [], cosubmitters: [], signatories: [], stage: '' },
+    doc: { code: '', title: '', submitters: [], cosubmitters: [], signatories: [] },
     approval: { status: 'approved', note: '' },
-    amend: { docCode: '', docTitle: '', clause: '', kind: 'modify', text: '', by: '', status: 'pending' },
     vote: { subject: 'res', code: '', title: '', votes: {}, revealed: false },
     outcome: null,
     announce: { title: '', text: '' },
@@ -65,7 +60,7 @@ function cleanMembers(list) {
 function cleanDoc(d, ids) {
   d = obj(d);
   const only = (v) => arr(v).filter((x) => ids.includes(x)).slice(0, 15);
-  return { code: line(d.code, 60), title: line(d.title, 220), submitters: only(d.submitters), cosubmitters: only(d.cosubmitters), signatories: only(d.signatories), stage: line(d.stage, 120) };
+  return { code: line(d.code, 60), title: line(d.title, 220), submitters: only(d.submitters), cosubmitters: only(d.cosubmitters), signatories: only(d.signatories) };
 }
 
 // Everything that is stored passes through here, so nothing unexpected can reach the projector.
@@ -77,8 +72,7 @@ function clean(s) {
   const ids = members.map((m) => m.id);
   const id = (v) => (ids.includes(v) ? v : '');
   const conf = obj(s.conf);
-  const gsl = obj(s.gsl); const mod = obj(s.mod); const unmod = obj(s.unmod);
-  const amend = obj(s.amend); const vote = obj(s.vote);
+  const gsl = obj(s.gsl); const vote = obj(s.vote);
   const votes = {};
   for (const [k, v] of Object.entries(obj(vote.votes))) if (ids.includes(k) && CHOICES.includes(v)) votes[k] = v;
   let outcome = null;
@@ -94,23 +88,15 @@ function clean(s) {
   return {
     v: int(s.v, 0, 1e12, 0), at: int(s.at, 0, 9e15, 0), mode: pick(s.mode, MODES, 'standby'),
     conf: {
-      committee: line(conf.committee, 80) || D.conf.committee, session: line(conf.session, 80), topic: line(conf.topic, 140),
+      committee: line(conf.committee, 80) || D.conf.committee, session: /mock simulation/i.test(conf.session || '') ? '' : line(conf.session, 80),
+      topic: /outer space/i.test(conf.topic || '') ? '' : line(conf.topic, 140),
       edition: line(conf.edition, 80),
     },
     settings: { members, thrRes: int(settings.thrRes, 1, 30, 6), thrOther: int(settings.thrOther, 1, 30, 6) },
     gsl: { speaker: id(gsl.speaker), queue: arr(gsl.queue).filter((x) => ids.includes(x)).slice(0, 40), show: gsl.show !== false, timer: cleanTimer(gsl.timer, D.gsl.timer) },
-    mod: {
-      topic: line(mod.topic, 160), speaker: id(mod.speaker), totalMin: int(mod.totalMin, 1, 120, 10), speakSec: int(mod.speakSec, 10, 600, 60),
-      show: mod.show !== false, showSpeaker: mod.showSpeaker !== false, total: cleanTimer(mod.total, D.mod.total), speakerT: cleanTimer(mod.speakerT, D.mod.speakerT),
-    },
-    unmod: { topic: line(unmod.topic, 160), show: unmod.show !== false, timer: cleanTimer(unmod.timer, D.unmod.timer) },
     docs: { list: arr(obj(s.docs).list).slice(0, 20).map((d) => ({ ...cleanDoc(d, ids), status: pick(obj(d).status, DOC_STATUS, 'submitted') })) },
     doc: cleanDoc(s.doc, ids),
     approval: { status: pick(obj(s.approval).status, ['approved', 'returned'], 'approved'), note: line(obj(s.approval).note, 200) },
-    amend: {
-      docCode: line(amend.docCode, 60), docTitle: line(amend.docTitle, 220), clause: line(amend.clause, 40), kind: pick(amend.kind, AMD_KIND, 'modify'),
-      text: str(amend.text, 1500), by: id(amend.by), status: pick(amend.status, AMD_STATUS, 'pending'),
-    },
     vote: { subject: pick(vote.subject, SUBJECTS, 'res'), code: line(vote.code, 60), title: line(vote.title, 220), votes, revealed: Boolean(vote.revealed) },
     outcome,
     announce: { title: line(obj(s.announce).title, 120), text: str(obj(s.announce).text, 800) },
@@ -168,13 +154,8 @@ function runTimer(t, op, sec, now) {
   if (op === 'add') { const n = Math.max(0, left + int(sec, -3600, 3600, 0)); return t.endsAt ? { ...t, left: n, endsAt: now + n * 1000 } : { ...t, left: n }; }
   return t;
 }
-const timerRef = (s, which) => ({ gsl: [s.gsl, 'timer'], modTotal: [s.mod, 'total'], modSpeaker: [s.mod, 'speakerT'], unmod: [s.unmod, 'timer'] }[which]);
+const timerRef = (s, which) => ({ gsl: [s.gsl, 'timer'] }[which]);
 
-async function hallJSON(key) {
-  const flat = (await L.kv(['HGETALL', key])) || [];
-  const vals = Array.isArray(flat) ? flat.filter((_, i) => i % 2 === 1) : Object.values(flat);
-  return vals.map((v) => { try { return JSON.parse(v); } catch { return null; } }).filter(Boolean);
-}
 
 module.exports = async (req, res) => {
   if (!L.hasStorage()) return L.send(res, 503, { error: 'The Conference Display needs the online database.' });
@@ -185,12 +166,7 @@ module.exports = async (req, res) => {
       const s = await load();
       if (req.query && req.query.admin === '1') {
         if (!admin) return L.send(res, 403, { error: 'Only the Dais can open the control panel.' });
-        const [rcRes, rcAmd] = await Promise.all([hallJSON('unsc:rc:res'), hallJSON('unsc:rc:amd')]);
-        const drafts = rcRes.filter((r) => r.status !== 'returned').sort((a, b) => a.at - b.at)
-          .map((r) => ({ code: r.code || '', title: r.title, submitters: r.sponsors || [], cosubmitters: r.cosponsors || [], signatories: r.signatories || [], status: r.status }));
-        const amendments = rcAmd.sort((a, b) => a.at - b.at)
-          .map((a) => ({ docCode: a.resCode || '', docTitle: a.resTitle || '', clause: a.clause || '', kind: a.kind, text: a.text, by: a.by, status: a.status }));
-        return L.send(res, 200, { value: s, now: Date.now(), drafts, amendments, preview: projection(s) });
+        return L.send(res, 200, { value: s, now: Date.now(), preview: projection(s) });
       }
       return L.send(res, 200, { value: projection(s), now: Date.now() });
     }

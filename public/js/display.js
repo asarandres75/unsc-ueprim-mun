@@ -29,58 +29,34 @@
   const dateStr = () => today().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' });
 
   const screens = {
+    // The slate UN Web TV and the meeting rooms show between meetings: the emblem on UN blue.
     standby() {
-      return `<div class="sb"><div class="sb-earth"></div>
-        <svg class="spark s1" viewBox="0 0 10 10"><path d="M5 0C5.3 3.5 6.5 4.7 10 5 6.5 5.3 5.3 6.5 5 10 4.7 6.5 3.5 5.3 0 5 3.5 4.7 4.7 3.5 5 0z"/></svg>
-        <svg class="spark s2" viewBox="0 0 10 10"><path d="M5 0C5.3 3.5 6.5 4.7 10 5 6.5 5.3 5.3 6.5 5 10 4.7 6.5 3.5 5.3 0 5 3.5 4.7 4.7 3.5 5 0z"/></svg>
-        <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i><i class="dot d4"></i><i class="dot d5"></i><i class="dot d6"></i>
-        <div class="sb-halo"></div><img class="sb-logo" src="display/un-logo.png" alt=""></div>`;
+      return `<div class="sb"><div class="sb-sweep"></div><div class="sb-ring"></div><img class="sb-logo" src="display/un-logo.png" alt=""></div>`;
     },
     gsl() {
       const g = st.gsl;
-      const q = g.queue.filter((x) => x !== g.speaker).slice(0, 8);
-      return `<div class="kick">General Speakers' List</div>
-      <div class="row-main">
-        <div class="spk">${g.speaker ? `${flag(g.speaker, 'fl-xl')}<div class="spk-n">${esc(member(g.speaker).name)}</div>` : '<div class="spk-n dim">The list is open</div>'}</div>
-        ${g.show ? clock('gsl', 'Speaking time', 'xl') : ''}
+      const q = g.queue.filter((x) => x !== g.speaker).slice(0, 6);
+      const m = g.speaker ? member(g.speaker) : null;
+      return `<div class="gsl">
+        <div class="spk-card">${m ? `<div class="spk-flag">${flag(g.speaker, 'fl-xl')}</div>` : '<div class="spk-flag empty"><img src="display/un-logo.png" alt=""></div>'}</div>
+        ${g.show ? `<div class="timer-box"><div class="lbl">Speaking time</div>${clock('gsl', '', 'xl')}<div class="prog"><span data-bar="gsl"></span></div></div>` : ''}
       </div>
-      ${q.length ? `<div class="queue"><span class="lbl">Next speakers</span>${q.map((id, i) => `<span class="nm"><b>${i + 1}</b>${flag(id)}${esc(member(id).name)}</span>`).join('')}</div>` : ''}`;
-    },
-    mod() {
-      const m = st.mod;
-      return `<div class="kick">Moderated caucus</div>
-      <h1 class="ttl">${esc(m.topic || 'Topic to be announced')}</h1>
-      <div class="sub">${m.totalMin} minutes, ${m.speakSec} seconds per speaker</div>
-      <div class="row-main">
-        <div class="spk">${m.speaker ? `${flag(m.speaker, 'fl-l')}<div class="spk-n md">${esc(member(m.speaker).name)}</div>` : '<div class="spk-n md dim">Awaiting the next speaker</div>'}</div>
-        <div class="clks">${m.showSpeaker && m.speaker ? clock('modSpeaker', 'Speaker') : ''}${m.show ? clock('modTotal', 'Time remaining') : ''}</div>
-      </div>`;
-    },
-    unmod() {
-      const u = st.unmod;
-      return `<div class="center"><div class="kick">Unmoderated caucus</div>
-        ${u.topic ? `<h1 class="ttl c">${esc(u.topic)}</h1>` : ''}
-        ${u.show ? `<div class="clk-d huge" data-t="unmod"></div><div class="prog"><span data-bar="unmod"></span></div>` : '<div class="word">In progress</div>'}</div>`;
+      <div class="l3"><div class="l3-name">${m ? esc(m.official || m.name) : 'The list is open'}</div><div class="l3-role">${m ? 'Representative of ' + esc(m.name) + ', General Speakers\' List' : 'General Speakers\' List'}</div></div>
+      ${q.length ? `<div class="ticker"><span class="tk-l">Next speakers</span>${q.map((id, i) => `<span class="nm"><b>${i + 1}</b>${flag(id)}${esc(member(id).name)}</span>`).join('')}</div>` : ''}`;
     },
     docs() {
       const list = st.docs.list;
-      return `<div class="kick">Document submission</div><h1 class="ttl">Draft resolutions</h1>
+      return `<div class="kick">Document submission</div><h1 class="ttl sm">Draft resolutions</h1>
       ${list.length ? `<div class="tbl"><div class="tr th"><span>Document</span><span>Title</span><span>Submitters</span><span>Status</span></div>
         ${list.map((d) => `<div class="tr"><span class="code">${esc(d.code || 'Pending')}</span><span class="t">${esc(d.title)}</span><span class="subs">${names(d.submitters)}</span><span class="st ${esc(d.status)}">${DOC_STATUS[d.status]}</span></div>`).join('')}</div>`
         : '<div class="word dim">No drafts submitted yet</div>'}`;
     },
     approval() {
       const d = st.doc; const a = st.approval;
-      return `<div class="kick">Draft resolution</div>
-      <div class="verdict sm ${a.status === 'approved' ? 'ok' : 'no'}">${a.status === 'approved' ? 'Approved' : 'Returned to submitters'}</div>
+      return `<div class="kick">Draft resolution review</div>
       <h1 class="ttl">${esc(d.title || 'Untitled draft')}</h1>${d.code ? `<div class="code big">${esc(d.code)}</div>` : ''}
+      <div class="decision ${a.status === 'approved' ? 'ok' : 'no'}">${a.status === 'approved' ? 'Approved for debate' : 'Returned to the submitters'}</div>
       ${a.note ? `<p class="txt">${esc(a.note)}</p>` : ''}${sponsors(d)}`;
-    },
-    formal() {
-      const d = st.doc;
-      return `<div class="kick">Formal session</div><div class="lbl gap">Under consideration</div>
-      <h1 class="ttl">${esc(d.title || 'Untitled draft')}</h1>${d.code ? `<div class="code big">${esc(d.code)}</div>` : ''}
-      ${d.stage ? `<div class="stage">${esc(d.stage)}</div>` : ''}${sponsors(d)}`;
     },
     vote() {
       const v = st.vote; const t = v.tally; const ms = st.settings.members;
@@ -117,15 +93,18 @@
     },
   };
 
+  // Corner mark like the meeting room feeds: emblem, body, live clock. Boards keep the plain GA look.
+  const bug = () => `<div class="bug"><img src="display/un-logo.png" alt=""><div><small>United Nations</small><b>Security Council</b></div></div><div class="bug-r" data-clock></div>`;
   function render() {
     const body = (screens[st.mode] || screens.standby)();
     stage.className = 'm-' + st.mode;
-    stage.innerHTML = st.mode === 'standby' ? body : `<div class="screen">${body}</div>`;
+    const board = st.mode === 'vote' || st.mode === 'outcome';
+    stage.innerHTML = st.mode === 'standby' ? body : `<div class="screen${board ? ' board-screen' : ' feed'}">${board ? '' : bug()}${body}</div>`;
     tick();
   }
 
   function timerOf(key) {
-    return { gsl: st.gsl.timer, modTotal: st.mod.total, modSpeaker: st.mod.speakerT, unmod: st.unmod.timer }[key];
+    return { gsl: st.gsl.timer }[key];
   }
   function tick() {
     if (!st) return;
@@ -140,8 +119,7 @@
     stage.querySelectorAll('[data-bar]').forEach((el) => {
       const t = timerOf(el.dataset.bar); el.style.width = (t.total ? (left(t) / t.total) * 100 : 0) + '%';
     });
-    const clock = stage.querySelector('[data-clock]');
-    if (clock) clock.textContent = new Date(now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    stage.querySelectorAll('[data-clock]').forEach((clock) => { clock.textContent = new Date(now()).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); });
   }
 
   function apply(value, serverNow) {

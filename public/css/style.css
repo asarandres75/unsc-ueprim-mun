@@ -689,7 +689,7 @@ main.enter { animation: pageIn .26s var(--ease-out); }
 .hero .k { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #e3f5fd; font-weight: 600; }
 .hero h1 { margin: 6px 0 0; font-size: clamp(32px, 5.4vw, 54px); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .hero-rule { margin-top: 14px; height: 4px; width: 64px; border-radius: 2px; background: #fff; animation: ruleIn .3s .12s var(--ease-out) backwards; transform-origin: left; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(255,255,255,.2); background: rgba(0,50,90,.22); }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid rgba(255,255,255,.2); background: rgba(0,50,90,.22); }
 .stat { padding: 14px clamp(14px, 3vw, 28px); display: flex; align-items: baseline; gap: 10px; }
 .stat + .stat { border-left: 1px solid rgba(255,255,255,.12); }
 .stat b { font-size: clamp(24px, 3vw, 32px); font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; min-width: 1.2ch; }

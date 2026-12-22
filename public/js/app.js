@@ -300,7 +300,7 @@
       <section class="hero" id="hero"><div class="hero-bg" aria-hidden="true"></div>
         <div class="hero-in"><img class="hero-em" src="assets/un-emblem-white.svg" alt="">
           <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div></div>
-        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members'], [(S.topics || []).length, 'Topics on the agenda']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
+        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
       <div id="notice"></div>
       <h2 class="sec-t">Topics on the agenda</h2>
       <div class="topics">${(S.topics || []).map((t) => `<a class="topic" href="${HANDBOOK}#page=${t.page}" target="_blank" rel="noopener"><span class="tp-code">${t.code}</span><span class="tp-tx"><small>Topic ${t.code}</small><b>${esc(t.title)}</b><span class="tp-go">Read in the handbook ${I.arrow}</span></span></a>`).join('')}</div>
@@ -1146,13 +1146,6 @@
       const step = (t) => { const p = Math.min(1, (t - t0) / dur); b.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
       b.textContent = '0'; requestAnimationFrame(step);
     });
-    // the emblem leans a little toward the pointer
-    const hero = $('#hero');
-    if (hero && !reduceMotion() && matchMedia('(pointer: fine)').matches) {
-      const em = $('.hero-em', hero);
-      hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5; em.style.setProperty('--px', (x * 14).toFixed(1) + 'px'); em.style.setProperty('--py', (y * 10).toFixed(1) + 'px'); });
-      hero.addEventListener('pointerleave', () => { em.style.setProperty('--px', '0px'); em.style.setProperty('--py', '0px'); });
-    }
   }
   window.addEventListener('resize', () => moveInd($('#nav a.on'), true));
   window.addEventListener('scroll', () => { const t = $('#topbar'); if (t) t.classList.toggle('scrolled', window.scrollY > 34); }, { passive: true });

@@ -6,7 +6,7 @@ const L = require('./_lib');
 const ROSTER = require('../public/js/roster.json');
 
 const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
-// Delegations get in from Monday 7 December 2026, midnight in Ecuador. The Presidency can always get in.
+// Delegations get in from Monday 7 December 2026, midnight in Ecuador. The Dais can always get in.
 const OPENS_AT = Date.parse('2026-12-07T00:00:00-05:00');
 const K = {
   res: 'unsc:rc:res', amd: 'unsc:rc:amd', roll: 'unsc:rc:roll', votes: 'unsc:rc:votes',
@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
   const user = L.userFrom(req);
   if (!user) return L.send(res, 401, { error: 'Please sign in again.' });
   if (!L.hasStorage()) return L.send(res, 503, { error: 'The Formal Session needs the online database.' });
-  // The Presidency can act as a delegation to try the delegate side ("Viewing as").
+  // The Dais can act as a delegation to try the delegate side ("Viewing as").
   const asC = String((req.query && req.query.as) || '');
   const preview = user.role === 'presidency' && isCountry(asC);
   const admin = user.role === 'presidency' && !preview;
@@ -118,7 +118,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'reviewRes') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency can review drafts.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais can review drafts.' });
       const r = await hget(K.res, str(b.id, 40));
       if (!r) return L.send(res, 404, { error: 'That draft no longer exists.' });
       const d = String(b.decision || '');
@@ -153,7 +153,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'reviewAmend') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency can review amendments.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais can review amendments.' });
       const a = await hget(K.amd, str(b.id, 40));
       if (!a) return L.send(res, 404, { error: 'That amendment no longer exists.' });
       const d = String(b.decision || '');
@@ -165,7 +165,7 @@ module.exports = async (req, res) => {
 
     /* ---------- roll call ---------- */
     if (action === 'roll') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency takes the roll call.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais takes the roll call.' });
       const s = String(b.status || '');
       if (!['present', 'voting', 'absent', ''].includes(s)) return L.send(res, 400, { error: 'Unknown roll call status.' });
       const ids = b.country === '*' ? ROSTER.map((c) => c.id) : [b.country].filter(isCountry);
@@ -178,7 +178,7 @@ module.exports = async (req, res) => {
 
     /* ---------- voting ---------- */
     if (action === 'openVote') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency opens a vote.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais opens a vote.' });
       const meta = await getMeta();
       if (meta.open) return L.send(res, 409, { error: 'Close the current vote first.' });
       let label = '';
@@ -197,11 +197,11 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'vote') {
-      if (admin) return L.send(res, 403, { error: 'Delegations vote, the Presidency does not.' });
+      if (admin) return L.send(res, 403, { error: 'Delegations vote, the Dais does not.' });
       const meta = await getMeta();
       if (!meta.open) return L.send(res, 409, { error: 'There is no vote open right now.' });
       const status = await L.kv(['HGET', K.roll, me]);
-      if (status !== 'present' && status !== 'voting') return L.send(res, 403, { error: 'The delegation is not on the roll call as present, so it cannot vote. Tell the Presidency.' });
+      if (status !== 'present' && status !== 'voting') return L.send(res, 403, { error: 'The delegation is not on the roll call as present, so it cannot vote. Tell the Dais.' });
       const c = String(b.choice || '');
       if (!['for', 'against', 'abstain'].includes(c)) return L.send(res, 400, { error: 'Pick in favour, against or abstention.' });
       if (c === 'abstain' && status === 'voting') return L.send(res, 403, { error: 'The delegation is present and voting, so it cannot abstain.' });
@@ -209,7 +209,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'closeVote' || action === 'cancelVote') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency closes a vote.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais closes a vote.' });
       const meta = await getMeta();
       if (!meta.open) return L.send(res, 409, { error: 'There is no vote open.' });
       if (action === 'closeVote') {
@@ -237,7 +237,7 @@ module.exports = async (req, res) => {
 
     /* ---------- settings ---------- */
     if (action === 'meta') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency changes settings.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais changes settings.' });
       const meta = await getMeta();
       if (b.title != null) meta.title = str(b.title, 160) || DEFAULT_META.title;
       if (b.prefix != null) meta.prefix = str(b.prefix, 40) || DEFAULT_META.prefix;
@@ -247,7 +247,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { ok: true });
     }
     if (action === 'reset') {
-      if (!admin) return L.send(res, 403, { error: 'Only the Presidency can clear the Formal Session.' });
+      if (!admin) return L.send(res, 403, { error: 'Only the Dais can clear the Formal Session.' });
       if (b.confirm !== 'CLEAR') return L.send(res, 400, { error: 'Confirm first.' });
       const meta = await getMeta();
       for (const k of [K.res, K.amd, K.roll, K.votes, K.rec, K.counter]) await L.kv(['DEL', k]);

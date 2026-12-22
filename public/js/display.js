@@ -1,5 +1,5 @@
 /* Conference Display: the projector screen. It only reads /api/display, which never sends
-   evaluations, sanctions, notes or hidden votes. The Presidency drives it from the control panel. */
+   evaluations, sanctions, notes or hidden votes. The Dais drives it from the control panel. */
 (function () {
   const stage = document.getElementById('stage');
   const embed = /[?&]embed=1/.test(location.search);

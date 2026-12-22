@@ -1,4 +1,4 @@
-// Serves Presidency-only files from /private after checking the sign-in token.
+// Serves Dais-only files from /private after checking the sign-in token.
 const fs = require('fs');
 const path = require('path');
 const L = require('./_lib');
@@ -8,7 +8,7 @@ const TYPES = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/j
 module.exports = async (req, res) => {
   const user = L.userFrom(req);
   if (!user || user.role !== 'presidency') {
-    res.status(403).send('This file is only for the UNSC Presidency. Sign in with the Presidency code first.');
+    res.status(403).send('This file is only for the UNSC Dais. Sign in with the Dais code first.');
     return;
   }
   const name = path.basename(String(req.query.file || ''));

@@ -45,8 +45,24 @@ module.exports = async (req, res) => {
       }
     }
 
+    // Documents the Dais uploads to the library: everyone signed in reads, only the Dais changes.
+    if (key === 'library') {
+      if (req.method === 'GET') return L.send(res, 200, { value: await L.getJSON('library', []) });
+      if (req.method === 'PUT') {
+        if (!isAdmin) return L.send(res, 403, { error: 'Only the Dais can change the library.' });
+        const b = await L.readBody(req);
+        if (!Array.isArray(b.value)) return L.send(res, 400, { error: 'The library must be a list.' });
+        const clean = b.value.filter((d) => d && typeof d.url === 'string' && d.url.includes('.blob.vercel-storage.com/')).slice(0, 200).map((d) => ({
+          id: String(d.id || '').slice(0, 40), title: String(d.title || '').trim().slice(0, 160) || 'Document', group: String(d.group || '').trim().slice(0, 80) || 'Other',
+          url: d.url, name: String(d.name || '').slice(0, 140), ext: String(d.ext || '').slice(0, 6), size: Number(d.size) || 0, at: Number(d.at) || Date.now(),
+        }));
+        await L.setJSON('library', clean);
+        return L.send(res, 200, { ok: true });
+      }
+    }
+
     if (ADMIN_KEYS.includes(key)) {
-      if (!isAdmin) return L.send(res, 403, { error: 'This part is for the Presidency only.' });
+      if (!isAdmin) return L.send(res, 403, { error: 'This part is for the Dais only.' });
       if (req.method === 'GET') return L.send(res, 200, { value: await L.getJSON(key, key === 'internal' ? [] : []) });
       if (req.method === 'PUT') {
         const b = await L.readBody(req);

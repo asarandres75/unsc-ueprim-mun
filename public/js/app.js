@@ -49,6 +49,8 @@
   let session = ls.get('unsc.session', null);
   if (session && session.user && session.user.exp && Date.now() > session.user.exp) session = null;
   const isAdmin = () => session && session.user.role === 'presidency';
+  const P5 = ['china', 'france', 'russia', 'uk', 'usa'];
+  const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   async function api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json' };
@@ -93,18 +95,20 @@
   ];
   function shell(inner, route) {
     const u = session.user;
-    const av = u.role === 'delegate' ? `<img src="https://flagcdn.com/w80/${country(u.id).iso}.png" alt="">` : `<span class="av">${esc(u.name[0])}</span>`;
+    const av = u.role === 'delegate' ? `<img src="https://flagcdn.com/w80/${country(u.id).iso}.png" alt="">` : `<span class="av">D</span>`;
     const nav = NAV.filter(([h]) => !(isAdmin() && h === '#/notes')).map(([h, t]) => `<a href="${h}" class="${route === h ? 'on' : ''}">${t}</a>`).join('') +
-      (isAdmin() ? `<a href="#/presidency" class="admin ${route === '#/presidency' ? 'on' : ''}">Presidency</a>` : '');
+      (isAdmin() ? `<a href="#/presidency" class="admin ${route === '#/presidency' ? 'on' : ''}">Dais</a>` : '');
     return `
-      <header class="topbar"><div class="topbar-in">
-        <a class="brand" href="#/"><img src="assets/unsc-logo.png" alt=""><div><div class="t2">Security Council</div></div></a>
+      <div class="un-strip"><div class="un-strip-in"><span>United Nations</span><span>UEPRIM-MUN ${esc(S.edition)}</span></div></div>
+      <header class="topbar" id="topbar"><div class="topbar-in">
+        <a class="brand" href="#/"><img src="assets/unsc-logo.png" alt=""><div><div class="t1">United Nations</div><div class="t2">Security Council</div></div></a>
         <button class="menu-btn" id="menuBtn" aria-label="Open menu">${I.menu}</button>
         <nav class="nav" id="nav">${nav}
-          <div class="who"><span class="chip-user">${av}<span>${esc(u.role === 'delegate' ? u.short : u.name)}</span></span><button class="linkbtn" id="logoutBtn">Sign out</button></div>
+          <span class="nav-ind" aria-hidden="true"></span>
+          <div class="who"><span class="chip-user">${av}<span>${esc(u.role === 'delegate' ? u.short : 'Dais')}</span></span><button class="linkbtn" id="logoutBtn">Sign out</button></div>
         </nav>
       </div></header>
-      <main>${!store.online() && isAdmin() ? `<div class="banner"><div><b>The online database is not connected:</b> Changes are being saved in this browser only.</div></div>` : ''}${inner}</main>
+      <main class="enter">${!store.online() && isAdmin() ? `<div class="banner"><div><b>The online database is not connected:</b> Changes are being saved in this browser only.</div></div>` : ''}${inner}</main>
       <footer class="site-foot"><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></footer>`;
   }
   function pageHead(kicker, title, right = '') {
@@ -119,7 +123,7 @@
     for (let i = 0; i < 34; i++) {
       const x = 20 + i * 41; const h = 70 + ((i * 37) % 30);
       flags += `<line x1="${x}" y1="${150 - h}" x2="${x}" y2="150" stroke="rgba(255,255,255,.45)" stroke-width="2"/>` +
-        `<path d="M${x} ${150 - h} l22 6 l-22 6z" fill="rgba(255,255,255,.38)"/>`;
+        `<path class="fl" style="animation-delay:${-((i * 0.37) % 2.4).toFixed(2)}s" d="M${x} ${150 - h} l22 6 l-22 6z" fill="rgba(255,255,255,.38)"/>`;
     }
     return `<svg viewBox="0 0 1400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect x="860" y="-40" width="150" height="190" fill="rgba(255,255,255,.07)"/>
@@ -140,9 +144,9 @@
             <div class="lockup"><img src="assets/unsc-logo.png" alt="United Nations emblem"><div class="rule"></div><div><h1>SECURITY<br>COUNCIL</h1><div class="un">United Nations</div></div></div>
           </div>
           <form class="login-card" id="loginForm" autocomplete="on">
-            <div class="seg" role="group" aria-label="Sign in as">
+            <div class="seg" role="group" aria-label="Sign in as"><span class="seg-thumb" aria-hidden="true"></span>
               <button type="button" data-role="delegate" aria-pressed="true">Delegate</button>
-              <button type="button" data-role="presidency" aria-pressed="false">Presidency</button>
+              <button type="button" data-role="presidency" aria-pressed="false">Dais</button>
             </div>
             <div id="roleFields"></div>
             <div class="err" id="loginErr"></div>
@@ -150,7 +154,7 @@
           </form>
         </div>
         <div class="skyline">${skyline()}</div>
-        <div class="gold-rule"></div>
+        <div class="gold-rule un-rule"></div>
         <div class="cover-foot"><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></div>
       </section>`;
     let role = 'delegate';
@@ -169,6 +173,7 @@
     $$('.seg button').forEach((b) => b.addEventListener('click', () => {
       role = b.dataset.role;
       $$('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      $('.seg').classList.toggle('r2', role !== 'delegate');
       $('#loginErr').textContent = ''; fields();
     }));
     $('#loginForm').addEventListener('submit', async (e) => {
@@ -276,8 +281,10 @@
     const u = session.user;
     const myApp = app;
     app.innerHTML = shell(`
-      <section class="hub-head"><img class="bgem" src="assets/emblem-light.png" alt="">
-        <div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="gold-line"></div></section>
+      <section class="hero" id="hero"><div class="hero-bg" aria-hidden="true"></div>
+        <div class="hero-in"><img class="hero-em" src="assets/unsc-logo.png" alt="">
+          <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div></div>
+        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members'], [2, 'Topics on the agenda']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
       <div id="notice"></div>
       <div id="rcCta"></div>
       <h2 class="sec-t">Events</h2>
@@ -307,7 +314,7 @@
       if (app !== myApp || !$('#rcCta') || (!isAdmin() && (m.showHome === false || m.locked))) return;
       $('#rcCta').innerHTML = `<a class="rc-cta" href="#/resolutions"><span class="ic">${I.scale}</span><span class="tx"><b>Formal Session</b></span><span class="go">${I.arrow}</span></a>`;
     }).catch(() => {});
-    if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Presidency:</b> ${esc(notice.announcement)}</div></div>`;
+    if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Dais:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
     $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
     drawBoard(board);
@@ -364,20 +371,108 @@
     const thumb = 'thumbs/' + p.split('/').pop().replace(/\.[^.]+$/, '') + '.jpg';
     return `<a class="doc" href="${p}" target="_blank" rel="noopener"><div class="cover-thumb"><img src="${thumb}" alt="" loading="lazy" onerror="this.remove()"><span class="ft ${ft.toLowerCase()}">${ft}</span></div><div class="body"><h3>${esc(t)}</h3></div></a>`;
   }
-  function viewDocuments() {
-    app.innerHTML = shell(`${pageHead('', 'Documents')}
+  // A document the Dais uploaded: no rendered thumbnail, so it gets a cover drawn in CSS.
+  function libCard(d) {
+    const ft = (d.ext || fileType(d.name || d.url)).toUpperCase();
+    return `<div class="doc lib-doc" data-id="${esc(d.id)}"><a class="doc-hit" href="${esc(d.url)}" target="_blank" rel="noopener"><div class="cover-thumb lib-cover"><div class="lib-sheet"><img src="assets/unsc-logo.png" alt=""><b>${esc(d.title)}</b><i>${esc(d.group)}</i></div><span class="ft ${ft.toLowerCase()}">${ft}</span><span class="new-tag">${Date.now() - d.at < 7 * 864e5 ? 'New' : ''}</span></div><div class="body"><h3>${esc(d.title)}</h3><p>${d.size ? fmtSize(d.size) + ' ' : ''}Added ${fmtDate(d.at)}</p></div></a>${isAdmin() ? `<button class="doc-del" type="button" data-del="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>` : ''}</div>`;
+  }
+  async function viewDocuments() {
+    const myApp = app;
+    const groupNames = S.documents.map((g) => g.group);
+    app.innerHTML = shell(`${pageHead('Library', 'Documents', isAdmin() ? `<button class="btn btn-primary" id="addDocBtn" type="button">${I.plus} Upload document</button>` : '')}
+      ${isAdmin() ? `<form class="panel up-panel" id="upPanel" hidden>
+        <h2>Upload to the library</h2><p class="sub">Every delegation sees it in Documents right away. PDF, Word, PowerPoint or Excel, up to 4 MB.</p>
+        <label class="drop" id="drop"><input type="file" id="upFile" accept=".pdf,.doc,.docx,.pptx,.xlsx" hidden><span class="drop-ic">${I.dl}</span><b id="dropTxt">Drop a file here or click to choose</b><span class="hint" id="dropSub">The title fills in from the file name, and you can change it.</span></label>
+        <div class="up-row"><div class="field"><label class="f" for="upTitle">Title</label><input class="input" id="upTitle" maxlength="160" required placeholder="Document title"></div>
+        <div class="field"><label class="f" for="upGroup">Section</label><select class="input" id="upGroup">${groupNames.map((g) => `<option>${esc(g)}</option>`).join('')}<option value="__new">New section...</option></select></div>
+        <div class="field" id="upNewWrap" hidden><label class="f" for="upNew">New section name</label><input class="input" id="upNew" maxlength="80" placeholder="e.g. Official Conference"></div></div>
+        <div class="err" id="upErr"></div>
+        <div class="up-actions"><button class="btn btn-ghost" type="button" id="upCancel">Cancel</button><button class="btn btn-primary" type="submit" id="upBtn">Upload</button></div>
+      </form>` : ''}
       <div class="search" style="max-width:460px;margin:0 0 22px">${I.search}<input id="docSearch" placeholder="Search documents"></div>
       <div id="docList"></div>`, '#/documents');
-    const draw = (q) => {
-      q = (q || '').toLowerCase();
-      $('#docList').innerHTML = S.documents.map((g) => {
-        const items = g.items.filter((i) => !q || i[0].toLowerCase().includes(q));
-        if (!g.items.length) return q ? '' : `<section class="doc-group"><h2>${esc(g.group)}</h2></section>`;
-        if (!items.length) return '';
-        return `<section class="doc-group${g.current ? ' current' : ''}">${g.current ? '<span class="now-tag">Happening now</span>' : ''}<h2>${esc(g.group)}</h2><div class="docs">${items.map(docCard).join('')}</div></section>`;
+    let lib = [];
+    let q = '';
+    const draw = () => {
+      const ql = q.toLowerCase();
+      const groups = S.documents.map((g) => ({ ...g, up: [] }));
+      for (const d of lib) {
+        let g = groups.find((x) => x.group === d.group);
+        if (!g) { g = { group: d.group, items: [], up: [] }; groups.push(g); }
+        g.up.push(d);
+      }
+      $('#docList').innerHTML = groups.map((g) => {
+        const items = g.items.filter((i) => !ql || i[0].toLowerCase().includes(ql));
+        const up = g.up.filter((d) => !ql || d.title.toLowerCase().includes(ql)).sort((a, b) => b.at - a.at);
+        if (!g.items.length && !g.up.length) return ql ? '' : `<section class="doc-group"><h2>${esc(g.group)}</h2></section>`;
+        if (!items.length && !up.length) return '';
+        return `<section class="doc-group${g.current ? ' current' : ''}">${g.current ? '<span class="now-tag">Happening now</span>' : ''}<h2>${esc(g.group)}</h2><div class="docs">${up.map(libCard).join('')}${items.map(docCard).join('')}</div></section>`;
       }).join('') || '<div class="empty">Nothing matches that search.</div>';
+      if (ready) reveal(false);
     };
-    draw(''); $('#docSearch').addEventListener('input', (e) => draw(e.target.value));
+    let ready = false;
+    draw();
+    $('#docSearch').addEventListener('input', (e) => { q = e.target.value; draw(); });
+    lib = await store.get('library', []).catch(() => []);
+    if (app !== myApp || !$('#docList')) return;
+    if (lib.length) draw();
+    ready = true;
+
+    $('#docList').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      const d = lib.find((x) => x.id === b.dataset.del); if (!d) return;
+      if (!confirm('Remove "' + d.title + '" from the library? Delegations will stop seeing it.')) return;
+      const card = b.closest('.lib-doc'); card.classList.add('leaving');
+      lib = lib.filter((x) => x.id !== d.id);
+      try { await store.put('library', lib); setTimeout(draw, 180); toast('Removed from the library'); }
+      catch (err) { lib.push(d); draw(); toast(err.message); }
+    });
+    if (!isAdmin()) return;
+
+    const panel = $('#upPanel');
+    let file = null;
+    const open = (v) => { panel.hidden = !v; if (v) { panel.classList.remove('pop'); void panel.offsetWidth; panel.classList.add('pop'); $('#upTitle').focus(); } };
+    $('#addDocBtn').addEventListener('click', () => open(panel.hidden));
+    $('#upCancel').addEventListener('click', () => open(false));
+    $('#upGroup').addEventListener('change', (e) => { $('#upNewWrap').hidden = e.target.value !== '__new'; });
+    const pick = (f) => {
+      if (!f) return;
+      file = f;
+      $('#dropTxt').textContent = f.name;
+      $('#dropSub').textContent = fmtSize(f.size) + (f.size > 4 * 1024 * 1024 ? ', too large: compress it below 4 MB first' : '');
+      $('#drop').classList.add('has');
+      if (!$('#upTitle').value) $('#upTitle').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    };
+    $('#upFile').addEventListener('change', (e) => pick(e.target.files[0]));
+    const drop = $('#drop');
+    ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', (e) => pick(e.dataTransfer.files[0]));
+    panel.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('#upErr'); err.textContent = '';
+      const title = $('#upTitle').value.trim();
+      const group = $('#upGroup').value === '__new' ? $('#upNew').value.trim() : $('#upGroup').value;
+      if (!file) { err.textContent = 'Choose a file first.'; return; }
+      if (!group) { err.textContent = 'Write a name for the new section.'; return; }
+      if (file.size > 4 * 1024 * 1024) { err.textContent = 'That file is larger than 4 MB. Try compressing it first.'; return; }
+      const btn = $('#upBtn'); btn.disabled = true; btn.textContent = 'Uploading...';
+      try {
+        const r = await fetch('/api/board?action=upload&scope=library&name=' + encodeURIComponent(file.name), { method: 'POST', headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/octet-stream' }, body: file });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'Upload failed.');
+        const fresh = await store.get('library', []).catch(() => lib);
+        const d = { id: uid(), title, group, url: j.file.url, name: j.file.name, ext: j.file.ext, size: j.file.size, at: Date.now() };
+        lib = [d, ...fresh];
+        await store.put('library', lib);
+        file = null; panel.reset(); $('#dropTxt').textContent = 'Drop a file here or click to choose'; $('#dropSub').textContent = 'The title fills in from the file name, and you can change it.'; $('#drop').classList.remove('has'); $('#upNewWrap').hidden = true;
+        open(false); q = ''; $('#docSearch').value = ''; draw();
+        const card = $(`.lib-doc[data-id="${d.id}"]`);
+        if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('just'); }
+        toast('Uploaded to ' + group);
+      } catch (ex) { err.textContent = ex.message; }
+      btn.disabled = false; btn.textContent = 'Upload';
+    });
   }
 
   /* ---------------- PROCEDURE ---------------- */
@@ -535,7 +630,7 @@
     const tab = sub || 'sanctions';
     const tabs = [['sanctions', 'Sanctions'], ['internal', 'Internal notes'], ['evaluations', 'Evaluations'], ['notice', 'Events and announcement'], ['delegations', 'Delegations']];
     app.innerHTML = shell(`
-      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Presidency Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a><a class="btn btn-gold btn-sm" href="#/display">Conference Display</a></div></section>
+      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Dais Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a><a class="btn btn-gold btn-sm" href="#/display">Conference Display</a></div></section>
       <div class="tabs">${tabs.map(([k, t]) => `<a href="#/presidency/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="adm"><p>Loading...</p></div>`, '#/presidency');
     const box = $('#adm');
@@ -588,7 +683,7 @@
         const list = await store.get('internal', []);
         if (!box.isConnected) return;
         box.innerHTML = `<div class="panel"><h2>Internal notes</h2>
-          <form id="inf"><textarea class="input" id="intext" rows="4" required placeholder="Write a note for the Presidency"></textarea><div style="margin-top:10px"><button class="btn btn-gold" type="submit">Post to the board</button></div></form></div>
+          <form id="inf"><textarea class="input" id="intext" rows="4" required placeholder="Write a note for the Dais"></textarea><div style="margin-top:10px"><button class="btn btn-gold" type="submit">Post to the board</button></div></form></div>
           <div class="board">${list.length ? list.slice().sort((a, b) => (b.pinned - a.pinned) || (b.at - a.at)).map((n) => `<div class="item"><div class="m"><span><b>${esc(n.by)}</b>, ${fmtTime(n.at)}${n.pinned ? ' (pinned)' : ''}</span><span><button class="linkbtn" style="color:var(--navy-600)" data-pin="${n.id}">${n.pinned ? 'Unpin' : 'Pin'}</button> &nbsp; <button class="linkbtn" style="color:var(--danger)" data-del="${n.id}">Delete</button></span></div><p>${esc(n.text)}</p></div>`).join('') : '<div class="empty">The board is empty for now.</div>'}</div>`;
         $('#inf').onsubmit = async (e) => {
           e.preventDefault();
@@ -768,7 +863,7 @@
 
     if (tab === 'files') {
       box.innerHTML = S.privateFiles.map((g) => `<section class="doc-group"><h2>${esc(g.group)}</h2><div class="docs">${g.items.map(([t, f]) =>
-        `<a class="doc" target="_blank" rel="noopener" href="/api/private?file=${encodeURIComponent(f)}&t=${encodeURIComponent(session.token)}"><div class="thumb" style="background:linear-gradient(135deg,#4a3a12,#0c2a5b)"><span class="ft">${fileType(f)}</span><img src="assets/unsc-logo.png" alt=""></div><div class="body"><h3>${esc(t)}</h3><p>Presidency only</p></div></a>`).join('')}</div></section>`).join('');
+        `<a class="doc" target="_blank" rel="noopener" href="/api/private?file=${encodeURIComponent(f)}&t=${encodeURIComponent(session.token)}"><div class="thumb" style="background:linear-gradient(135deg,#4a3a12,#0c2a5b)"><span class="ft">${fileType(f)}</span><img src="assets/unsc-logo.png" alt=""></div><div class="body"><h3>${esc(t)}</h3><p>Dais only</p></div></a>`).join('')}</div></section>`).join('');
     }
   }
 
@@ -808,7 +903,7 @@
     app.innerHTML = shell(`
       <section class="rc-head"><img class="bgem" src="assets/emblem-light.png" alt="">
         <h1>Formal Session</h1><div class="rc-sub" id="rcTitle"></div><div class="gold-line"></div></section>
-      ${isAdmin() ? `<div class="rc-viewas"><label for="rcAs">Viewing as</label><select class="input" id="rcAs"><option value="">Presidency</option>${ROSTER.map((c) => `<option value="${c.id}" ${c.id === rcAs ? 'selected' : ''}>${esc(c.short)}</option>`).join('')}</select>${rcAs ? `<span>You see exactly what ${esc(country(rcAs).short)} sees, and anything you do here is done as ${esc(country(rcAs).short)}.</span>` : '<span>Pick a delegation to try the delegate side before delegations can.</span>'}</div>` : ''}
+      ${isAdmin() ? `<div class="rc-viewas"><label for="rcAs">Viewing as</label><select class="input" id="rcAs"><option value="">Dais</option>${ROSTER.map((c) => `<option value="${c.id}" ${c.id === rcAs ? 'selected' : ''}>${esc(c.short)}</option>`).join('')}</select>${rcAs ? `<span>You see exactly what ${esc(country(rcAs).short)} sees, and anything you do here is done as ${esc(country(rcAs).short)}.</span>` : '<span>Pick a delegation to try the delegate side before delegations can.</span>'}</div>` : ''}
       <div class="rc-card" id="rcOverview"><p class="muted" style="padding:18px">Loading...</p></div>
       <div class="tabs rc-tabs">${[['drafts', 'Draft resolutions'], ['amendments', 'Amendments'], ['voting', admin ? 'Roll call and voting' : 'Voting'], ['records', 'Voting records']].map(([k, t]) => `<a href="#/resolutions/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="rcForm"></div><div id="rcList"></div><div id="rcSettings"></div>`, '#/resolutions');
@@ -891,7 +986,7 @@
           <div class="form-grid" style="margin-top:10px">
             <div><label class="f">Upload the document</label><label class="btn btn-ghost btn-sm file-btn">${I.paperclip} <span id="rFileLbl">Choose PDF or Word</span><input type="file" id="rFile" accept=".pdf,.doc,.docx" hidden></label></div>
             <div><label class="f">Or paste a link</label><input class="input" id="rLink" placeholder="https://docs.google.com/..."></div></div>
-          <div class="field" style="margin-top:10px"><label class="f">Note for the Presidency (optional)</label><input class="input" id="rNote" maxlength="600" placeholder="Write..."></div>
+          <div class="field" style="margin-top:10px"><label class="f">Note for the Dais (optional)</label><input class="input" id="rNote" maxlength="600" placeholder="Write..."></div>
           <button class="btn btn-gold" type="submit" id="rBtn" style="margin-top:12px">Submit draft resolution</button></form>`;
         wireChecks($('#resForm'));
         const fi = $('#rFile');
@@ -921,14 +1016,14 @@
             <div><label class="f">Type</label><select class="input" id="aKind">${Object.entries(AMD_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
             <div><label class="f">Operative clause</label><input class="input" id="aClause" maxlength="40" placeholder="For example 3 or 4(b)"></div></div>
           <div class="field" style="margin-top:10px"><label class="f">Amendment text</label><textarea class="input" id="aText" rows="4" maxlength="3000" required placeholder="Write the new wording, or what should be removed"></textarea></div>
-          <button class="btn btn-gold" type="submit" id="aBtn" style="margin-top:12px">Send to the Presidency</button>`
-          : '<div class="empty">Amendments open once the Presidency approves a draft resolution.</div>'}</form>`;
+          <button class="btn btn-gold" type="submit" id="aBtn" style="margin-top:12px">Send to the Dais</button>`
+          : '<div class="empty">Amendments open once the Dais approves a draft resolution.</div>'}</form>`;
         if (opts.length) $('#amdForm').onsubmit = async (e) => {
           e.preventDefault();
           const btn = $('#aBtn'); btn.disabled = true;
           try {
             await rcApi('submitAmend', { resId: $('#aRes').value, kind: $('#aKind').value, clause: $('#aClause').value, text: $('#aText').value });
-            $('#aText').value = ''; $('#aClause').value = ''; toast('Amendment sent to the Presidency'); refresh(true);
+            $('#aText').value = ''; $('#aClause').value = ''; toast('Amendment sent to the Dais'); refresh(true);
           } catch (err) { toast(err.message); }
           finally { btn.disabled = false; }
         };
@@ -946,8 +1041,8 @@
         ${(r.cosponsors || []).length ? `<div class="rc-meta"><span>Co-submitters</span>${flagList(r.cosponsors)}</div>` : ''}
         ${(r.signatories || []).length ? `<div class="rc-meta"><span>Signatories</span>${flagList(r.signatories)}</div>` : ''}
         <div class="docs-inline">${docBtns(r)}</div>
-        ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Presidency:</b> ${esc(r.note)}</p>` : ''}
-        ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Presidency:</b> ${esc(r.comment)}</p>` : ''}
+        ${r.note && (admin || r.by === me) ? `<p class="rc-note"><b>Note to the Dais:</b> ${esc(r.note)}</p>` : ''}
+        ${r.comment && (admin || r.by === me) ? `<p class="rc-note"><b>Dais:</b> ${esc(r.comment)}</p>` : ''}
         ${admin ? `<div class="rc-actions">
             ${r.status === 'pending' || r.status === 'returned' ? `<input class="input rc-comment" data-comment="${r.id}" placeholder="Comment for the submitters (optional)"><button class="btn btn-gold btn-sm" data-rev="${r.id}" data-d="approve">Approve</button>${r.status === 'pending' ? `<button class="btn btn-ghost btn-sm" data-rev="${r.id}" data-d="return">Return to submitters</button>` : ''}` : ''}
             ${r.status === 'approved' && !st.meta.open ? `<button class="btn btn-primary btn-sm" data-open="res:${r.id}">Put to a vote</button>` : ''}
@@ -988,11 +1083,11 @@
       const my = (st.roll || {})[me] || '';
       const mine = (st.votes || {})[me] || '';
       const canVote = my === 'present' || my === 'voting';
-      return `<div class="panel"><h2>Roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Presidency has not taken the roll call yet.' : ''}</p></div>
+      return `<div class="panel"><h2>Roll call</h2><p class="sub" style="margin:0">${esc(country(me).short)} is marked as <b>${esc(ROLL_LBL[my])}</b>.${my === 'voting' ? ' Present and voting delegations cannot abstain.' : my === 'absent' ? ' Absent delegations cannot vote.' : !my ? ' The Dais has not taken the roll call yet.' : ''}</p></div>
         ${open ? `<div class="panel rc-open"><div class="rc-item-head"><div><div class="rc-code">Voting open</div><h3>${esc(fixLbl(open.label))}</h3></div></div>
           <div class="rc-ballot">${['for', 'against', 'abstain'].map((c) => { const off = !canVote || (c === 'abstain' && my === 'voting'); return `<button type="button" class="rc-cast ${c}${mine === c ? ' on' : ''}" data-cast="${c}" ${off ? 'disabled' : ''}>${VOTE_LBL[c]}</button>`; }).join('')}</div>
-          ${canVote ? '' : '<p class="hint">You can vote once the Presidency marks you as present.</p>'}</div>`
-          : '<div class="empty">No vote is open right now. This page updates on its own when the Presidency opens one.</div>'}`;
+          ${canVote ? '' : '<p class="hint">You can vote once the Dais marks you as present.</p>'}</div>`
+          : '<div class="empty">No vote is open right now. This page updates on its own when the Dais opens one.</div>'}`;
     }
     function listRecords() {
       if (!st.records.length) return '<div class="empty">No votes have been taken yet.</div>';
@@ -1043,7 +1138,7 @@
     drawOverview(); drawForm(); drawList();
   }
 
-  /* ---------------- Conference Display control panel (Presidency only) ---------------- */
+  /* ---------------- Conference Display control panel (Dais only) ---------------- */
   async function viewDisplay(sub) {
     if (!isAdmin()) { location.hash = '#/'; return; }
     const SCREENS = [
@@ -1057,7 +1152,7 @@
     const screenUrl = location.origin + '/display.html';
     app.innerHTML = shell(`
       <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Conference Display</h1><div class="gold-line"></div>
-        <div class="head-links"><a class="btn btn-gold btn-sm" href="display.html" target="_blank" rel="noopener">Open projector screen</a><button type="button" class="btn btn-ghost-light btn-sm" id="cdCopy">Copy screen link</button><a class="btn btn-ghost-light btn-sm" href="#/presidency">Back to Presidency Only</a></div></section>
+        <div class="head-links"><a class="btn btn-gold btn-sm" href="display.html" target="_blank" rel="noopener">Open projector screen</a><button type="button" class="btn btn-ghost-light btn-sm" id="cdCopy">Copy screen link</button><a class="btn btn-ghost-light btn-sm" href="#/presidency">Back to Dais Only</a></div></section>
       <div class="cd">
         <aside class="cd-side">
           <div class="cd-prev"><iframe id="cdFrame" src="display.html?embed=1" title="Projector preview" tabindex="-1"></iframe></div>
@@ -1338,7 +1433,77 @@
     $('#logoutBtn') && ($('#logoutBtn').onclick = () => logout(false));
     $('#menuBtn') && ($('#menuBtn').onclick = () => $('#nav').classList.toggle('open'));
     if (route !== 'procedure') window.scrollTo(0, 0);
+    alive(route);
   }
+
+  /* ---------------- motion: reveal, nav indicator, counters, hero ---------------- */
+  const REVEAL = ['documents', '', 'sessions', 'contacts', 'procedure'];
+  const REVEAL_SEL = '.page-head, .stat, .doc-group, .docs > *, .timeline > .tl, #events > *, .grid-cards > *, .contacts > *, .board-pub > *, .sec-t, .post-form, .home-video, .rc-cta, .panel';
+  function reveal(animate = true) {
+    const els = $$(REVEAL_SEL, app).filter((e) => !e.dataset.rv);
+    els.forEach((e) => { e.dataset.rv = '1'; });
+    if (!animate || reduceMotion() || !('IntersectionObserver' in window)) return;
+    els.forEach((e) => e.classList.add('rv'));
+    const io = new IntersectionObserver((ents) => {
+      let k = 0;
+      ents.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const el = en.target; io.unobserve(el);
+        el.style.setProperty('--d', Math.min(k++, 8) * 40 + 'ms');
+        el.classList.add('in');
+        setTimeout(() => { el.classList.remove('rv', 'in'); el.style.removeProperty('--d'); }, 700);
+      });
+    }, { rootMargin: '0px 0px -30px 0px' });
+    els.forEach((e) => io.observe(e));
+  }
+  function moveInd(a, instant) {
+    const ind = $('.nav-ind'); const nav = $('#nav');
+    if (!ind || !nav) return;
+    if (!a || getComputedStyle(ind).display === 'none') { ind.style.opacity = '0'; return; }
+    const r = a.getBoundingClientRect(); const n = nav.getBoundingClientRect();
+    if (instant) ind.style.transition = 'none';
+    ind.style.opacity = '1';
+    ind.style.width = r.width - 16 + 'px';
+    ind.style.transform = `translateX(${r.left - n.left + 8}px)`;
+    if (instant) { void ind.offsetWidth; ind.style.transition = ''; }
+  }
+  let lastInd = null;
+  function alive(route) {
+    if (REVEAL.includes(route)) reveal(true);
+    // the nav underline slides from the last page's link to this one
+    const on = $('#nav a.on');
+    if (on) {
+      if (lastInd) { const old = $(`#nav a[href="${lastInd}"]`); moveInd(old, true); requestAnimationFrame(() => moveInd(on)); } else moveInd(on, true);
+      lastInd = on.getAttribute('href');
+      $$('#nav > a').forEach((a) => { a.addEventListener('pointerenter', () => moveInd(a)); });
+      $('#nav').addEventListener('pointerleave', () => moveInd($('#nav a.on')));
+    }
+    // counters
+    $$('[data-count]', app).forEach((b) => {
+      const n = +b.dataset.count; if (reduceMotion() || !n) return;
+      const t0 = performance.now(); const dur = 700;
+      const step = (t) => { const p = Math.min(1, (t - t0) / dur); b.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+      b.textContent = '0'; requestAnimationFrame(step);
+    });
+    // the emblem leans a little toward the pointer
+    const hero = $('#hero');
+    if (hero && !reduceMotion() && matchMedia('(pointer: fine)').matches) {
+      const em = $('.hero-em', hero);
+      hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5; em.style.setProperty('--px', (x * 14).toFixed(1) + 'px'); em.style.setProperty('--py', (y * 10).toFixed(1) + 'px'); });
+      hero.addEventListener('pointerleave', () => { em.style.setProperty('--px', '0px'); em.style.setProperty('--py', '0px'); });
+    }
+  }
+  window.addEventListener('resize', () => moveInd($('#nav a.on'), true));
+  window.addEventListener('scroll', () => { const t = $('#topbar'); if (t) t.classList.toggle('scrolled', window.scrollY > 34); }, { passive: true });
+  // ripple that grows from the exact point that was pressed
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.btn, .card-link, .rc-cta, .doc-hit, a.doc, .nav a, .seg button, .pill, .toc a, .tabs button');
+    if (!el || reduceMotion()) return;
+    const r = el.getBoundingClientRect(); const d = Math.max(r.width, r.height) * 2.2;
+    const s = document.createElement('span'); s.className = 'ripple';
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    el.appendChild(s); setTimeout(() => s.remove(), 600);
+  });
   window.addEventListener('hashchange', render);
   render();
 })();

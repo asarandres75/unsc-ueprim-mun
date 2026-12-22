@@ -18,8 +18,8 @@ window.SITE = {
   ],
 
   /* ---------- EVENTS (Home) ----------
-     Shown on Home until the Presidency adds its own events from
-     Presidency Only, then Events. */
+     Shown on Home until the Dais adds its own events from
+     Dais Only, then Events. */
   events: [
     { title: 'Day 18: Strategy session', when: 'Aula 18, 3:15 to 4:15 PM',
       text: 'Roll call and submissions, a second look at Topics A and B together with the new website, a short presentation on how national interests shape negotiations, individual strategy meetings with the Chair and Co-Chair, a diplomatic roundtable, and a short class for the P5 on how the Motion to exercise the VETO works.' },
@@ -52,7 +52,7 @@ window.SITE = {
       ['Country research example: China', 'docs/country-research-china.pdf'],
       ['Draft Resolution B example', 'docs/draft-resolution-example.pdf'],
       ['Declaration example: Russian Federation', 'docs/declaration-example-russia.pdf'],
-      ['Russian declaration with Presidency notes', 'docs/declaration-russia-notes.pdf'],
+      ['Russian declaration with Dais notes', 'docs/declaration-russia-notes.pdf'],
       ['Resolution example (Spanish)', 'docs/resolution-example-spanish.pdf'],
       ['Resolution example: FIFA Committee', 'docs/resolution-example-fifa.docx'],
       ['Route page example', 'docs/route-page-example.pdf'],
@@ -72,9 +72,9 @@ window.SITE = {
       ['The Situation in Myanmar, background guide', 'docs/myanmar-background.pdf'],
       ['UNSC Myanmar Newspaper', 'docs/myanmar-newspaper.pdf'],
       ['Myanmar Draft Resolution A', 'docs/myanmar-resolution-a.pdf'],
-      ['Myanmar Draft Resolution A with Presidency notes', 'docs/myanmar-resolution-a-notes.pdf'],
+      ['Myanmar Draft Resolution A with Dais notes', 'docs/myanmar-resolution-a-notes.pdf'],
       ['Myanmar Draft Resolution B', 'docs/myanmar-resolution-b.pdf'],
-      ['Myanmar Draft Resolution B with Presidency notes', 'docs/myanmar-resolution-b-notes.pdf'],
+      ['Myanmar Draft Resolution B with Dais notes', 'docs/myanmar-resolution-b-notes.pdf'],
     ]},
     { group: 'MOCK SESSION #2: Military Competition in Outer Space', items: [
       ['Introduction to the topic', 'docs/outer-space-topic.pdf'],
@@ -166,7 +166,7 @@ window.SITE = {
     ],
   },
 
-  /* Presidency-only files (served from /private, only after the Presidency code is entered). */
+  /* Dais-only files (served from /private, only after the Dais code is entered). */
   privateFiles: [
     { group: 'Session plans', items: [
       ['Day 2 session plan', 'day-2-session-plan.pdf'], ['Day 3 session plan', 'day-3-session-plan.pdf'], ['Day 4 session plan', 'day-4-session-plan.pdf'],

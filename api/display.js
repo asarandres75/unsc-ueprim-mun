@@ -1,7 +1,7 @@
-// Conference Display: the projector screen and the Presidency control panel that drives it.
-// GET without a Presidency token returns only what is meant for the projector (hidden votes stay hidden).
-// GET with a Presidency token (?admin=1) returns the full state plus Formal Session items to import.
-// Every POST needs a Presidency token, checked here on the server.
+// Conference Display: the projector screen and the Dais control panel that drives it.
+// GET without a Dais token returns only what is meant for the projector (hidden votes stay hidden).
+// GET with a Dais token (?admin=1) returns the full state plus Formal Session items to import.
+// Every POST needs a Dais token, checked here on the server.
 const L = require('./_lib');
 const ROSTER = require('../public/js/roster.json');
 
@@ -184,7 +184,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const s = await load();
       if (req.query && req.query.admin === '1') {
-        if (!admin) return L.send(res, 403, { error: 'Only the Presidency can open the control panel.' });
+        if (!admin) return L.send(res, 403, { error: 'Only the Dais can open the control panel.' });
         const [rcRes, rcAmd] = await Promise.all([hallJSON('unsc:rc:res'), hallJSON('unsc:rc:amd')]);
         const drafts = rcRes.filter((r) => r.status !== 'returned').sort((a, b) => a.at - b.at)
           .map((r) => ({ code: r.code || '', title: r.title, submitters: r.sponsors || [], cosubmitters: r.cosponsors || [], signatories: r.signatories || [], status: r.status }));
@@ -195,7 +195,7 @@ module.exports = async (req, res) => {
       return L.send(res, 200, { value: projection(s), now: Date.now() });
     }
     if (req.method !== 'POST') return L.send(res, 405, { error: 'Use POST.' });
-    if (!admin) return L.send(res, 403, { error: 'Only the Presidency can change the Conference Display.' });
+    if (!admin) return L.send(res, 403, { error: 'Only the Dais can change the Conference Display.' });
     const b = obj(await L.readBody(req));
     const action = String((req.query && req.query.action) || '');
     const s = await load();

@@ -7,6 +7,12 @@ const OK_TYPES = {
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
+// The Dais can also put slides and spreadsheets in the Documents library.
+const LIB_TYPES = {
+  ...OK_TYPES,
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 async function rawBody(req) {
@@ -21,7 +27,7 @@ module.exports = async (req, res) => {
   if (!user) return L.send(res, 401, { error: 'Please sign in again.' });
   if (!L.hasStorage()) return L.send(res, 503, { error: 'storage-not-configured' });
   const action = String((req.query && req.query.action) || '');
-  const who = user.role === 'presidency' ? user.name + ' (Presidency)' : user.name;
+  const who = user.role === 'presidency' ? 'Dais' : user.name;
 
   try {
     if (req.method === 'GET') {
@@ -32,12 +38,15 @@ module.exports = async (req, res) => {
       if (!process.env.BLOB_READ_WRITE_TOKEN) return L.send(res, 503, { error: 'File uploads are not switched on yet.' });
       const name = String(req.query.name || 'file').replace(/[^\w.\- ()áéíóúñÁÉÍÓÚÑ]/g, '_').slice(0, 120);
       const ext = (name.split('.').pop() || '').toLowerCase();
-      if (!OK_TYPES[ext]) return L.send(res, 400, { error: 'Only PDF and Word files (.pdf, .doc, .docx) can be attached.' });
+      const lib = req.query.scope === 'library';
+      if (lib && user.role !== 'presidency') return L.send(res, 403, { error: 'Only the Dais can add documents to the library.' });
+      const types = lib ? LIB_TYPES : OK_TYPES;
+      if (!types[ext]) return L.send(res, 400, { error: lib ? 'Upload a PDF, Word, PowerPoint or Excel file.' : 'Only PDF and Word files (.pdf, .doc, .docx) can be attached.' });
       const buf = await rawBody(req);
       if (!buf.length) return L.send(res, 400, { error: 'The file is empty.' });
       if (buf.length > MAX_FILE) return L.send(res, 413, { error: 'That file is larger than 4 MB. Try compressing the PDF first.' });
       const { put } = require('@vercel/blob');
-      const blob = await put('board/' + name, buf, { access: 'public', contentType: OK_TYPES[ext], addRandomSuffix: true });
+      const blob = await put((lib ? 'library/' : 'board/') + name, buf, { access: 'public', contentType: types[ext], addRandomSuffix: true });
       return L.send(res, 200, { file: { url: blob.url, name, size: buf.length, ext } });
     }
 

@@ -27,6 +27,11 @@ window.SITE = {
 
   /* ---------- DOCUMENTS ----------
      Each line is [title, file]. Cover thumbnails live in /thumbs with the same name. */
+  // The two official topics, with the handbook page where each one starts.
+  topics: [
+    { code: 'A', title: 'Combating State-Sponsored Cyberattacks Against Critical National Infrastructure', page: 6 },
+    { code: 'B', title: 'Collapse of State Authority in the Republic of Haiti and International Intervention Dilemmas', page: 10 },
+  ],
   homeVideo: { src: 'media/day-20.mp4', poster: 'media/day-20-poster.jpg' },
   gavellingList: ['China', 'Colombia', 'DR Congo', 'France', 'Haiti', 'Latvia', 'Pakistan', 'Russia', 'United Kingdom', 'United States'],
   documents: [

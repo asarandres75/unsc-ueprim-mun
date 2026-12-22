@@ -31,14 +31,14 @@
   const screens = {
     // The slate UN Web TV and the meeting rooms show between meetings: the emblem on UN blue.
     standby() {
-      return `<div class="sb"><div class="sb-sweep"></div><div class="sb-ring"></div><img class="sb-logo" src="display/un-logo.png" alt=""></div>`;
+      return `<div class="sb"><div class="sb-sweep"></div><div class="sb-ring"></div><img class="sb-logo" src="assets/un-emblem-white.svg" alt=""></div>`;
     },
     gsl() {
       const g = st.gsl;
       const q = g.queue.filter((x) => x !== g.speaker).slice(0, 6);
       const m = g.speaker ? member(g.speaker) : null;
       return `<div class="gsl">
-        <div class="spk-card">${m ? `<div class="spk-flag">${flag(g.speaker, 'fl-xl')}</div>` : '<div class="spk-flag empty"><img src="display/un-logo.png" alt=""></div>'}</div>
+        <div class="spk-card">${m ? `<div class="spk-flag">${flag(g.speaker, 'fl-xl')}</div>` : '<div class="spk-flag empty"><img src="assets/un-emblem-white.svg" alt=""></div>'}</div>
         ${g.show ? `<div class="timer-box"><div class="lbl">Speaking time</div>${clock('gsl', '', 'xl')}<div class="prog"><span data-bar="gsl"></span></div></div>` : ''}
       </div>
       <div class="l3"><div class="l3-name">${m ? esc(m.official || m.name) : 'The list is open'}</div><div class="l3-role">${m ? 'Representative of ' + esc(m.name) + ', General Speakers\' List' : 'General Speakers\' List'}</div></div>
@@ -94,7 +94,7 @@
   };
 
   // Corner mark like the meeting room feeds: emblem, body, live clock. Boards keep the plain GA look.
-  const bug = () => `<div class="bug"><img src="display/un-logo.png" alt=""><div><small>United Nations</small><b>Security Council</b></div></div><div class="bug-r" data-clock></div>`;
+  const bug = () => `<div class="bug"><img src="assets/un-emblem-white.svg" alt=""><div><small>United Nations</small><b>Security Council</b></div></div><div class="bug-r" data-clock></div>`;
   function render() {
     const body = (screens[st.mode] || screens.standby)();
     stage.className = 'm-' + st.mode;

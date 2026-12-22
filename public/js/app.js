@@ -91,7 +91,7 @@
   /* ---------------- shared pieces ---------------- */
   const NAV = [
     ['#/', 'Home'], ['#/documents', 'Documents'], ['#/procedure', 'Procedure'],
-    ['#/sessions', 'PRE-MUN'], ['#/contacts', 'Contacts'], ['#/notes', 'My Notes'],
+    ['#/sessions', 'PRE-MUN'], ['#/contacts', 'Contacts'], ['#/notes', 'Redactions'],
   ];
   function shell(inner, route) {
     const u = session.user;
@@ -101,7 +101,7 @@
     return `
       <div class="un-strip"><div class="un-strip-in"><span>United Nations</span><span>UEPRIM-MUN ${esc(S.edition)}</span></div></div>
       <header class="topbar" id="topbar"><div class="topbar-in">
-        <a class="brand" href="#/"><img src="assets/unsc-logo.png" alt=""><div><div class="t1">United Nations</div><div class="t2">Security Council</div></div></a>
+        <a class="brand" href="#/" aria-label="United Nations Security Council, home"><img class="brand-em" src="assets/un-emblem.svg" alt=""><span class="brand-un">United<br>Nations</span><span class="brand-rule"></span><span class="brand-sc">Security<br>Council</span></a>
         <button class="menu-btn" id="menuBtn" aria-label="Open menu">${I.menu}</button>
         <nav class="nav" id="nav">${nav}
           <span class="nav-ind" aria-hidden="true"></span>
@@ -109,7 +109,21 @@
         </nav>
       </div></header>
       <main class="enter">${!store.online() && isAdmin() ? `<div class="banner"><div><b>The online database is not connected:</b> Changes are being saved in this browser only.</div></div>` : ''}${inner}</main>
-      <footer class="site-foot"><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></footer>`;
+      ${siteFooter()}`;
+  }
+  // Footer after the Security Council site: link columns on light grey, then a dark bar with a UN blue edge.
+  const HANDBOOK = 'docs/unsc-handbook.pdf';
+  function siteFooter() {
+    const col = (h, links) => `<div class="uf-col"><h4>${h}</h4><ul>${links.map(([t, href, ext]) => `<li><a href="${href}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a></li>`).join('')}</ul></div>`;
+    return `<footer class="un-foot">
+      <div class="uf-top"><div class="uf-in">
+        <a class="uf-logo" href="#/"><img src="assets/unsc-logo-square.png" alt="United Nations Security Council"></a>
+        ${col('Topics on the agenda', (S.topics || []).map((t) => [`Topic ${t.code}: ${t.title}`, `${HANDBOOK}#page=${t.page}`, true]))}
+        ${col('The Council', [['Security Council Handbook', HANDBOOK, true], ['Rules of Procedure', '#/procedure'], ['Documents', '#/documents'], ['PRE-MUN Sessions', '#/sessions']])}
+        ${col('Contact', [['Chair, Co-Chair and Secretary', '#/contacts']])}
+      </div></div>
+      <div class="uf-bot"><div class="uf-in"><nav><a href="${HANDBOOK}" target="_blank" rel="noopener">Handbook</a><a href="#/procedure">Rules of Procedure</a><a href="#/contacts">Contacts</a></nav><img src="assets/ueprim-logos.png" alt="UEPRIM 50 years and UEPRIM MUN"></div></div>
+    </footer>`;
   }
   function pageHead(kicker, title, right = '') {
     return `<div class="page-head"><div>${kicker ? `<div class="k">${esc(kicker)}</div>` : ''}<h1>${esc(title)}</h1></div>${right}</div>`;
@@ -137,11 +151,11 @@
     const opts = ROSTER.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     app.innerHTML = `
       <section class="cover">
-        <div class="cover-glow" aria-hidden="true"><img src="assets/emblem-light.png" alt=""></div>
+        <div class="cover-glow" aria-hidden="true"><img src="assets/un-emblem-white.svg" alt=""></div>
         <div class="cover-inner">
           <div class="cover-left">
             <div class="edition">${esc(S.edition)}</div>
-            <div class="lockup"><img src="assets/unsc-logo.png" alt="United Nations emblem"><div class="rule"></div><div><h1>SECURITY<br>COUNCIL</h1><div class="un">United Nations</div></div></div>
+            <div class="lockup"><img src="assets/un-emblem-white.svg" alt="United Nations emblem"><div class="rule"></div><div><h1>SECURITY<br>COUNCIL</h1><div class="un">United Nations</div></div></div>
           </div>
           <form class="login-card" id="loginForm" autocomplete="on">
             <div class="seg" role="group" aria-label="Sign in as"><span class="seg-thumb" aria-hidden="true"></span>
@@ -276,87 +290,36 @@
     sync(); syncVol();
   }
 
-  /* ---------------- HOME: events + public notes ---------------- */
+  /* ---------------- HOME: topics, today's PRE-MUN session, events ---------------- */
   async function viewHome() {
-    const u = session.user;
     const myApp = app;
+    const days = S.sessions.days.filter((d) => !d.upcoming);
+    const today = days[days.length - 1];
+    const docName = (p) => { for (const g of S.documents) for (const i of g.items) if (i[1] === p) return i[0]; return p.split('/').pop(); };
     app.innerHTML = shell(`
       <section class="hero" id="hero"><div class="hero-bg" aria-hidden="true"></div>
-        <div class="hero-in"><img class="hero-em" src="assets/unsc-logo.png" alt="">
+        <div class="hero-in"><img class="hero-em" src="assets/un-emblem-white.svg" alt="">
           <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div></div>
-        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members'], [2, 'Topics on the agenda']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
+        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members'], [(S.topics || []).length, 'Topics on the agenda']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
       <div id="notice"></div>
+      <h2 class="sec-t">Topics on the agenda</h2>
+      <div class="topics">${(S.topics || []).map((t) => `<a class="topic" href="${HANDBOOK}#page=${t.page}" target="_blank" rel="noopener"><span class="tp-code">${t.code}</span><span class="tp-tx"><small>Topic ${t.code}</small><b>${esc(t.title)}</b><span class="tp-go">Read in the handbook ${I.arrow}</span></span></a>`).join('')}</div>
+      ${today ? `<h2 class="sec-t">Today in PRE-MUN</h2>
+      <article class="today"><div class="td-day"><small>Day</small><b>${esc(today.day)}</b></div><div class="td-body"><h3>${esc(today.title)}</h3><p>${esc(today.text)}</p>
+        <div class="td-foot">${(today.docs || []).map((p) => `<a class="pill" href="${p}" target="_blank" rel="noopener">${I.dl} ${esc(docName(p))}</a>`).join('')}<a class="td-all" href="#/sessions">Full PRE-MUN calendar ${I.arrow}</a></div></div></article>` : ''}
       <h2 class="sec-t">Events</h2>
       <div id="events" class="events"><p class="muted">Loading...</p></div>
-      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}
-      <h2 class="sec-t">Public notes</h2>
-      <form class="panel post-form" id="postForm">
-        <input class="input" id="pTitle" maxlength="140" placeholder="Title">
-        <textarea class="input" id="pText" rows="3" maxlength="8000" placeholder="Write a note for the whole Council"></textarea>
-        <div class="post-actions">
-          <label class="btn btn-ghost btn-sm file-btn">${I.paperclip} <span id="fileLbl">Attach PDF or Word</span><input type="file" id="pFile" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
-          <button class="btn btn-primary btn-sm" type="submit" id="postBtn">Post</button>
-        </div>
-      </form>
-      <div id="board" class="board-pub"><p class="muted">Loading...</p></div>`, '#/');
+      ${S.homeVideo ? `<section class="home-video">${videoPlayer(S.homeVideo)}</section>` : ''}`, '#/');
 
     wireVideoPlayer();
-    // notice, events and board load in parallel
-    const [notice, events, board] = await Promise.all([
+    const [notice, events] = await Promise.all([
       store.get('notice', null).catch(() => null),
       store.get('events', null).catch(() => null),
-      loadBoard(),
     ]);
     if (app !== myApp) return;
     if (notice && notice.announcement) $('#notice').innerHTML = `<div class="banner info"><div><b>From the Dais:</b> ${esc(notice.announcement)}</div></div>`;
     const evs = Array.isArray(events) ? events : S.events;
     $('#events').innerHTML = evs.length ? evs.map((e) => `<div class="event"><div>${(e.files || []).length ? `<div class="docs-inline ev-docs">${e.files.filter((f) => /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(f.url)).map((f) => `<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${I.dl} ${esc(f.name)}</a>`).join('')}</div>` : ''}<div class="k">${esc(e.when || '')}</div><h3>${esc(e.title)}</h3>${e.text ? `<p>${esc(e.text)}</p>` : ''}</div></div>`).join('') : '<div class="empty">No upcoming events.</div>';
-    drawBoard(board);
-
-    const fileIn = $('#pFile');
-    fileIn.addEventListener('change', () => { $('#fileLbl').textContent = fileIn.files[0] ? fileIn.files[0].name : 'Attach PDF or Word'; });
-    $('#postForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $('#postBtn'); btn.disabled = true;
-      try {
-        let file = null;
-        const f = fileIn.files[0];
-        if (f) {
-          if (f.size > 4 * 1024 * 1024) throw new Error('That file is larger than 4 MB. Try compressing it first.');
-          btn.textContent = 'Uploading...';
-          const r = await fetch('/api/board?action=upload&name=' + encodeURIComponent(f.name), { method: 'POST', headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/octet-stream' }, body: f });
-          const j = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(j.error || 'Upload failed.');
-          file = j.file;
-        }
-        btn.textContent = 'Posting...';
-        await api('/api/board', { method: 'POST', body: JSON.stringify({ title: $('#pTitle').value, text: $('#pText').value, file }) });
-        $('#pTitle').value = ''; $('#pText').value = ''; fileIn.value = ''; $('#fileLbl').textContent = 'Attach PDF or Word';
-        drawBoard(await loadBoard());
-        toast('Posted');
-      } catch (err) { toast(err.message === 'storage-not-configured' ? 'Public notes need the online database.' : err.message); }
-      finally { btn.disabled = false; btn.textContent = 'Post'; }
-    });
-  }
-  async function loadBoard() {
-    try { const j = await api('/api/board'); return j.value || []; } catch (e) { return null; }
-  }
-  function drawBoard(list) {
-    const box = $('#board'); if (!box) return;
-    if (list == null) { box.innerHTML = '<div class="empty">Public notes are not available right now.</div>'; return; }
-    const u = session.user;
-    box.innerHTML = list.length ? list.map((n) => `
-      <article class="pnote ${n.role === 'presidency' ? 'pres' : ''}">
-        <div class="m"><span>${n.role === 'delegate' ? flag(country(n.authorId).iso) : ''}<b>${esc(n.role === 'delegate' ? country(n.authorId).short : n.by)}</b>, ${fmtTime(n.at)}</span>
-          ${isAdmin() || n.authorId === u.id ? `<button class="linkbtn danger" data-delpost="${n.id}">Delete</button>` : ''}</div>
-        ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}${n.text ? `<p>${esc(n.text)}</p>` : ''}
-        ${n.file ? `<a class="attach" href="${esc(n.file.url)}" target="_blank" rel="noopener"><span class="ft ${esc(n.file.ext)}">${esc((n.file.ext || '').toUpperCase())}</span><span>${esc(n.file.name)}</span><small>${fmtSize(n.file.size || 0)}</small></a>` : ''}
-      </article>`).join('') : '<div class="empty">No public notes yet.</div>';
-    $$('[data-delpost]', box).forEach((b) => b.onclick = async () => {
-      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirm delete'; return; }
-      try { await api('/api/board?id=' + encodeURIComponent(b.dataset.delpost), { method: 'DELETE' }); drawBoard(await loadBoard()); }
-      catch (e) { toast(e.message); }
-    });
   }
 
   /* ---------------- DOCUMENTS ---------------- */
@@ -368,7 +331,7 @@
   // A document the Dais uploaded: no rendered thumbnail, so it gets a cover drawn in CSS.
   function libCard(d) {
     const ft = (d.ext || fileType(d.name || d.url)).toUpperCase();
-    return `<div class="doc lib-doc" data-id="${esc(d.id)}"><a class="doc-hit" href="${esc(d.url)}" target="_blank" rel="noopener"><div class="cover-thumb lib-cover"><div class="lib-sheet"><img src="assets/unsc-logo.png" alt=""><b>${esc(d.title)}</b><i>${esc(d.group)}</i></div><span class="ft ${ft.toLowerCase()}">${ft}</span><span class="new-tag">${Date.now() - d.at < 7 * 864e5 ? 'New' : ''}</span></div><div class="body"><h3>${esc(d.title)}</h3><p>${d.size ? fmtSize(d.size) + ' ' : ''}Added ${fmtDate(d.at)}</p></div></a>${isAdmin() ? `<button class="doc-del" type="button" data-del="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>` : ''}</div>`;
+    return `<div class="doc lib-doc" data-id="${esc(d.id)}"><a class="doc-hit" href="${esc(d.url)}" target="_blank" rel="noopener"><div class="cover-thumb lib-cover"><div class="lib-sheet"><img src="assets/un-emblem.svg" alt=""><b>${esc(d.title)}</b><i>${esc(d.group)}</i></div><span class="ft ${ft.toLowerCase()}">${ft}</span><span class="new-tag">${Date.now() - d.at < 7 * 864e5 ? 'New' : ''}</span></div><div class="body"><h3>${esc(d.title)}</h3><p>${d.size ? fmtSize(d.size) + ' ' : ''}Added ${fmtDate(d.at)}</p></div></a>${isAdmin() ? `<button class="doc-del" type="button" data-del="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>` : ''}</div>`;
   }
   async function viewDocuments() {
     const myApp = app;
@@ -470,8 +433,8 @@
   }
 
   /* ---------------- PROCEDURE ---------------- */
-  const wm = '<img class="wm" src="assets/unsc-logo.png" alt="">';
-  const paperFoot = () => `<div class="paper-foot"><img src="assets/unsc-logo.png" alt="">UEPRIM MUN IV EDITION</div>`;
+  const wm = '<img class="wm" src="assets/un-emblem.svg" alt="">';
+  const paperFoot = () => `<div class="paper-foot"><img src="assets/un-emblem.svg" alt="">UEPRIM MUN IV EDITION</div>`;
   function viewProcedure() {
     app.innerHTML = shell(`${pageHead('', 'Rules of Procedure')}
       <div class="panel">
@@ -501,114 +464,146 @@
     }));
   }
 
-  /* ---------------- MY NOTES ---------------- */
-  const FOLDERS = [['all', 'All notes'], ['general', 'General'], ['topicA', 'Topic A'], ['topicB', 'Topic B'], ['speech', 'Speeches'], ['clauses', 'Clauses'], ['pinned', 'Pinned']];
-  const folderName = (k) => (FOLDERS.find((f) => f[0] === k) || [k, 'General'])[1];
+  /* ---------------- REDACTIONS: short texts a delegate prepares to read out or submit ---------------- */
+  // Each kind has a length limit and, for spoken ones, a target time. Reading pace is about 130 words a minute.
+  const KINDS = {
+    intervention: { t: 'Intervention', max: 900, spoken: true, hint: 'A short speech for a moderated caucus or the speakers\' list.' },
+    point: { t: 'Point or motion', max: 300, spoken: true, hint: 'Exactly what the delegation will say when it raises its placard.' },
+    question: { t: 'Question', max: 400, spoken: true, hint: 'A question to another delegation after its speech.' },
+    amendment: { t: 'Amendment', max: 700, spoken: false, hint: 'A change to one clause of a draft resolution.' },
+    clause: { t: 'Clause', max: 700, spoken: false, hint: 'A preambulatory or operative clause for a working paper or draft resolution.' },
+    note: { t: 'Note', max: 1500, spoken: false, hint: 'Anything else worth keeping close during debate.' },
+  };
+  const AMD_ACT = { add: 'add', modify: 'modify', strike: 'strike' };
+  const PHRASES = {
+    point: ['Point of Order', 'Point of Personal Privilege', 'Point of Parliamentary Inquiry', 'Point of Information', 'Motion to Open the Speakers\' List', 'Motion for a Moderated Caucus', 'Motion for an Unmoderated Caucus', 'Motion to Close Debate', 'Motion to Move into Voting Procedure'],
+    clause: ['Recalling', 'Reaffirming', 'Deeply concerned', 'Recognizing', 'Emphasizing', 'Calls upon', 'Urges', 'Requests', 'Encourages', 'Decides', 'Demands', 'Further requests'],
+  };
+  const words = (t) => ((t || '').trim().match(/\S+/g) || []).length;
+  const secs = (t) => Math.round(words(t) / 130 * 60);
+  function amendText(r, who) {
+    const f = r.fields || {};
+    const clause = f.clause ? `${f.part === 'pre' ? 'preambulatory' : 'operative'} clause ${f.clause}` : 'a clause';
+    const doc = f.doc ? ` of ${f.doc}` : '';
+    const body = (r.body || '').trim();
+    if (f.act === 'add') return `The delegation of ${who} proposes to add a new ${f.part === 'pre' ? 'preambulatory' : 'operative'} clause${f.clause ? ' after clause ' + f.clause : ''}${doc}, to read: "${body}"`;
+    if (f.act === 'strike') return `The delegation of ${who} proposes to strike ${clause}${doc}${body ? ', because ' + body : '.'}`;
+    return `The delegation of ${who} proposes to modify ${clause}${doc} to read: "${body}"`;
+  }
   async function viewNotes() {
     if (isAdmin()) { location.hash = '#/presidency'; return; }
     const u = session.user;
+    const who = country(u.id).short;
     let notes = [];
-    app.innerHTML = shell('<p>Loading your notes...</p>', '#/notes');
+    app.innerHTML = shell('<p>Loading...</p>', '#/notes');
     const myApp = app;
     try { notes = await store.get('notes', []); } catch (e) { toast(e.message); }
     if (app !== myApp) return;
-    let folder = 'all', sort = 'recent', q = '', tagFilter = '';
-    const firstName = u.role === 'delegate' ? 'delegate of ' + country(u.id).short : u.name;
-    app.innerHTML = shell(`
-      ${!store.online() ? '<div class="banner"><div><b>Notes are saved in this browser only right now:</b></div></div>' : ''}
-      <div class="notes-wrap">
-        <aside class="notes-side" id="side"></aside>
-        <section class="notes-main">
-          <div class="notes-top"><div class="search">${I.search}<input id="nq" placeholder="Search your notes"></div>
-            <button class="btn btn-ghost" id="exportBtn">${I.dl} Export</button><button class="btn btn-primary" id="newBtn">${I.plus} New Note</button></div>
-          <div class="welcome"><h1>Welcome back, ${esc(firstName)}!</h1></div>
-          <div class="tabs" id="ftabs"></div>
-          <div class="notes-bar"><h2 id="ncount"></h2><div class="sorter"><button data-s="recent">Most recent</button><button data-s="az">A to Z</button></div></div>
-          <div class="ngrid" id="ngrid"></div>
-        </section>
-      </div>`, '#/notes');
+    notes.forEach((n) => { if (!KINDS[n.kind]) n.kind = 'note'; });
+    let kind = 'all', q = '';
+    app.innerHTML = shell(`${pageHead('', 'Redactions', `<button class="btn btn-primary" id="newBtn" type="button">${I.plus} New redaction</button>`)}
+      ${!store.online() ? '<div class="banner"><div><b>Redactions are saved in this browser only right now:</b> They will not appear on another device.</div></div>' : ''}
+      <div class="rd-new" id="rdNew" hidden>${Object.entries(KINDS).map(([k, x]) => `<button type="button" class="rd-kind k-${k}" data-new="${k}"><b>${x.t}</b><span>${x.hint}</span></button>`).join('')}</div>
+      <div class="rd-bar"><div class="tabs" id="rdTabs"></div><div class="search">${I.search}<input id="nq" placeholder="Search redactions"></div></div>
+      <div class="rd-grid" id="rdGrid"></div>`, '#/notes');
 
     const save = async () => { try { await store.put('notes', notes); return true; } catch (e) { toast('Could not save: ' + e.message); return false; } };
-    const allTags = () => [...new Set(notes.flatMap((n) => n.tags || []))].slice(0, 16);
-    const filtered = () => {
-      let list = notes.filter((n) => folder === 'all' || (folder === 'pinned' ? n.pinned : n.folder === folder));
-      if (tagFilter) list = list.filter((n) => (n.tags || []).includes(tagFilter));
-      if (q) list = list.filter((n) => (n.title + ' ' + n.body + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(q));
-      list.sort(sort === 'az' ? (a, b) => (a.title || '').localeCompare(b.title || '') : (a, b) => b.updated - a.updated);
-      return list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    const textOf = (n) => (n.kind === 'amendment' ? amendText(n, who) : n.body || '');
+    const draw = (anim) => {
+      const counts = (k) => (k === 'all' ? notes.length : notes.filter((n) => n.kind === k).length);
+      $('#rdTabs').innerHTML = [['all', 'All'], ...Object.entries(KINDS).map(([k, x]) => [k, x.t])].filter(([k]) => k === 'all' || counts(k)).map(([k, t]) => `<button type="button" data-k="${k}" class="${kind === k ? 'on' : ''}">${t} <small>${counts(k)}</small></button>`).join('');
+      const list = notes.filter((n) => (kind === 'all' || n.kind === kind) && (!q || (n.title + ' ' + textOf(n)).toLowerCase().includes(q)))
+        .sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || y.updated - x.updated);
+      $('#rdGrid').innerHTML = list.length ? list.map((n, i) => {
+        const k = KINDS[n.kind]; const tx = textOf(n);
+        return `<article class="rd k-${n.kind}${anim ? ' pop' : ''}" style="--i:${Math.min(i, 10)}" data-id="${n.id}" tabindex="0">
+          <div class="rd-top"><span class="rd-chip">${k.t}</span>${n.pinned ? `<span class="rd-pin">${I.pin}</span>` : ''}${k.spoken ? `<span class="rd-time">${secs(tx)} s</span>` : ''}</div>
+          <h3>${esc(n.title || (n.kind === 'amendment' && n.fields && n.fields.clause ? 'Clause ' + n.fields.clause : (n.body || '').trim().split(/\s+/).slice(0, 6).join(' ') || 'Untitled'))}</h3>
+          <p>${esc(tx.slice(0, 260))}${tx.length > 260 ? '...' : ''}</p>
+          <div class="rd-foot"><span>${fmtDate(n.updated)}</span><button type="button" class="rd-copy" data-copy="${n.id}">Copy</button></div></article>`;
+      }).join('') : `<div class="empty" style="grid-column:1/-1">${notes.length ? 'Nothing matches that search.' : 'No redactions yet. Prepare an intervention, a point or an amendment before the session starts.'}</div>`;
     };
-    const draw = () => {
-      const counts = (k) => k === 'all' ? notes.length : k === 'pinned' ? notes.filter((n) => n.pinned).length : notes.filter((n) => n.folder === k).length;
-      $('#side').innerHTML = `<div class="sb-t" style="margin-top:0">Notebook</div>${FOLDERS.map(([k, t]) => `<button data-f="${k}" class="${folder === k ? 'on' : ''}">${t}<span class="count">${counts(k)}</span></button>`).join('')}
-        ${allTags().length ? `<div class="sb-t">Your tags</div><div class="tagchips">${allTags().map((t) => `<button data-t="${esc(t)}" class="${tagFilter === t ? 'on' : ''}">#${esc(t)}</button>`).join('')}</div>` : ''}`;
-      $('#ftabs').innerHTML = FOLDERS.slice(0, 6).map(([k, t]) => `<button data-f="${k}" class="${folder === k ? 'on' : ''}">${t}</button>`).join('');
-      $$('.sorter button').forEach((b) => b.classList.toggle('on', b.dataset.s === sort));
-      const list = filtered();
-      $('#ncount').textContent = `${folder === 'all' ? 'All notes' : folderName(folder)} (${list.length})`;
-      $('#ngrid').innerHTML = list.length ? list.map((n) => `
-        <button class="ncard" data-id="${n.id}"><div class="prev"><b>${esc(n.title || 'Untitled note')}</b>${esc((n.body || '').slice(0, 420))}${n.pinned ? `<span class="badge" style="color:var(--gold)">${I.pin}</span>` : ''}</div>
-          <div class="meta"><div class="row"><h3>${esc(n.title || 'Untitled note')}</h3><span class="ftag">${esc(folderName(n.folder))}</span></div>
-          <div class="date"><span>${fmtDate(n.updated)}</span><span>${(n.body || '').trim() ? (n.body.trim().split(/\s+/).length + ' words') : 'Empty'}</span></div></div></button>`).join('')
-        : `<div class="empty" style="grid-column:1/-1">${notes.length ? 'No notes match what you are looking for.' : 'You have no notes yet.'}<div style="margin-top:12px"><button class="btn btn-primary" id="emptyNew">${I.plus} New Note</button></div></div>`;
-      const en = $('#emptyNew'); if (en) en.onclick = () => openEditor(null);
+    const copy = async (n, btn) => {
+      try { await navigator.clipboard.writeText(textOf(n)); } catch { toast('Copy did not work in this browser'); return; }
+      if (btn) { btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1400); } else toast('Copied');
     };
-    const openEditor = (id) => {
+
+    const openEditor = (id, newKind, origin) => {
       let n = notes.find((x) => x.id === id);
       const isNew = !n;
-      if (!n) n = { id: uid(), title: '', body: '', folder: folder !== 'all' && folder !== 'pinned' ? folder : 'general', tags: [], pinned: false, created: Date.now(), updated: Date.now() };
-      const ov = document.createElement('div'); ov.className = 'overlay';
-      ov.innerHTML = `<div class="drawer" role="dialog" aria-label="Edit note">
-        <div class="drawer-head"><span class="saved" id="savedLbl">${isNew ? 'New note' : 'Last edited ' + fmtTime(n.updated)}</span>
-          <button class="btn btn-ghost btn-sm" id="pinBtn">${n.pinned ? 'Unpin' : 'Pin'}</button>
-          <button class="btn btn-danger btn-sm" id="delBtn">Delete</button>
-          <button class="btn btn-primary btn-sm" id="doneBtn">Done</button></div>
-        <div class="drawer-body">
-          <input class="title-input" id="nt" placeholder="Note title" value="${esc(n.title)}">
-          <div class="row-inline"><select class="input" id="nf" style="width:auto">${FOLDERS.filter((f) => !['all', 'pinned'].includes(f[0])).map(([k, t]) => `<option value="${k}" ${n.folder === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-            <input class="input" id="ntags" style="flex:1;min-width:180px" placeholder="Tags separated by commas, for example sources, bloc, rebuttal" value="${esc((n.tags || []).join(', '))}"></div>
-          <textarea class="note-body" id="nb" placeholder="Start writing...">${esc(n.body)}</textarea>
+      if (!n) n = { id: uid(), kind: newKind, title: '', body: '', fields: newKind === 'amendment' ? { doc: '', part: 'op', clause: '', act: 'modify' } : {}, pinned: false, created: Date.now(), updated: Date.now() };
+      const k = KINDS[n.kind]; const f = n.fields || (n.fields = {});
+      const ov = document.createElement('div'); ov.className = 'overlay rd-ov';
+      ov.innerHTML = `<div class="rd-sheet k-${n.kind}" role="dialog" aria-label="${k.t}">
+        <div class="rd-sh-head"><span class="rd-chip">${k.t}</span><span class="saved" id="savedLbl">${isNew ? 'New' : 'Edited ' + fmtTime(n.updated)}</span>
+          <button class="btn btn-ghost btn-sm" id="pinBtn">${n.pinned ? 'Unpin' : 'Pin'}</button><button class="btn btn-danger btn-sm" id="delBtn">Delete</button><button class="btn btn-primary btn-sm" id="doneBtn">Done</button></div>
+        <div class="rd-sh-body">
+          <input class="title-input" id="nt" maxlength="120" placeholder="${n.kind === 'amendment' ? 'Short name, e.g. Funding clause' : 'Title'}" value="${esc(n.title)}">
+          ${n.kind === 'amendment' ? `<div class="rd-fields">
+            <div><label class="f">Draft resolution</label><input class="input" id="fDoc" maxlength="60" placeholder="S/2026/DRES.1" value="${esc(f.doc || '')}"></div>
+            <div><label class="f">Clause</label><div class="rd-seg">${[['op', 'Operative'], ['pre', 'Preambulatory']].map(([v, t]) => `<button type="button" data-part="${v}" class="${(f.part || 'op') === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+            <div><label class="f">Number</label><input class="input" id="fCl" maxlength="10" placeholder="3" value="${esc(f.clause || '')}"></div>
+            <div><label class="f">Action</label><div class="rd-seg">${Object.keys(AMD_ACT).map((v) => `<button type="button" data-act="${v}" class="${(f.act || 'modify') === v ? 'on' : ''}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>` : ''}
+          ${PHRASES[n.kind] ? `<div class="rd-phrases">${PHRASES[n.kind].map((p) => `<button type="button" data-ph="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+          <textarea class="note-body rd-body" id="nb" maxlength="${k.max}" placeholder="${n.kind === 'amendment' ? 'The new text of the clause' : 'Write...'}">${esc(n.body)}</textarea>
+          <div class="rd-meter"><div class="rd-track"><span id="mBar"></span></div><span id="mTxt"></span></div>
+          ${n.kind === 'amendment' ? '<div class="rd-out"><label class="f">As it will be submitted</label><p id="aOut"></p></div>' : ''}
+          <div class="rd-actions"><button class="btn btn-ghost" id="copyBtn">Copy text</button></div>
         </div></div>`;
       document.body.appendChild(ov);
-      const nt = $('#nt', ov), nb = $('#nb', ov), nf = $('#nf', ov), ntags = $('#ntags', ov);
-      (isNew ? nt : nb).focus();
+      const sheet = $('.rd-sheet', ov);
+      if (origin) { const r = origin.getBoundingClientRect(); const sr = sheet.getBoundingClientRect(); sheet.style.transformOrigin = `${r.left + r.width / 2 - sr.left}px ${r.top + r.height / 2 - sr.top}px`; }
+      const nt = $('#nt', ov), nb = $('#nb', ov);
+      (isNew && n.kind !== 'amendment' ? nb : nt).focus();
+      const meter = () => {
+        const len = nb.value.length; const p = Math.min(1, len / k.max);
+        $('#mBar', ov).style.width = p * 100 + '%';
+        $('#mBar', ov).className = p > 0.9 ? 'hot' : p > 0.7 ? 'warm' : '';
+        $('#mTxt', ov).textContent = `${len} of ${k.max} characters${k.spoken ? `, about ${secs(nb.value)} seconds to read aloud` : ''}`;
+        if ($('#aOut', ov)) $('#aOut', ov).textContent = amendText({ ...n, body: nb.value }, who);
+      };
       let timer = null, dirty = false;
       const commit = async () => {
-        n.title = nt.value.trim(); n.body = nb.value; n.folder = nf.value;
-        n.tags = ntags.value.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 8);
+        n.title = nt.value.trim(); n.body = nb.value;
+        if ($('#fDoc', ov)) { f.doc = $('#fDoc', ov).value.trim(); f.clause = $('#fCl', ov).value.trim(); }
         n.updated = Date.now();
         if (!notes.includes(n)) { if (!n.title && !n.body.trim()) return; notes.unshift(n); }
         $('#savedLbl', ov).textContent = 'Saving...';
         const ok = await save(); dirty = false;
-        $('#savedLbl', ov).textContent = ok ? 'Saved ' + fmtTime(n.updated) : 'Not saved';
+        $('#savedLbl', ov).textContent = ok ? 'Saved' : 'Not saved';
       };
-      const schedule = () => { dirty = true; clearTimeout(timer); timer = setTimeout(commit, 900); };
-      [nt, nb, ntags].forEach((el) => el.addEventListener('input', schedule)); nf.addEventListener('change', schedule);
-      const close = async () => { clearTimeout(timer); if (dirty) await commit(); ov.remove(); draw(); };
+      const readFields = () => { if ($('#fDoc', ov)) { f.doc = $('#fDoc', ov).value.trim(); f.clause = $('#fCl', ov).value.trim(); } };
+      const schedule = () => { dirty = true; readFields(); meter(); clearTimeout(timer); timer = setTimeout(commit, 800); };
+      $$('input, textarea', ov).forEach((el) => el.addEventListener('input', schedule));
+      ov.addEventListener('click', (e) => {
+        const ph = e.target.closest('[data-ph]');
+        if (ph) { const add = n.kind === 'point' ? ph.dataset.ph + ': ' : ph.dataset.ph + ' '; nb.value = (nb.value && !nb.value.endsWith(' ') && !nb.value.endsWith('\n') ? nb.value + '\n' : nb.value) + add; nb.focus(); schedule(); return; }
+        const pt = e.target.closest('[data-part]'); if (pt) { f.part = pt.dataset.part; $$('[data-part]', ov).forEach((b) => b.classList.toggle('on', b === pt)); schedule(); return; }
+        const ac = e.target.closest('[data-act]'); if (ac) { f.act = ac.dataset.act; $$('[data-act]', ov).forEach((b) => b.classList.toggle('on', b === ac)); schedule(); return; }
+        if (e.target === ov) close();
+      });
+      const close = async () => { clearTimeout(timer); if (dirty) await commit(); sheet.classList.add('out'); setTimeout(() => { ov.remove(); draw(false); }, 160); };
       $('#doneBtn', ov).onclick = close;
-      ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
       ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      $('#copyBtn', ov).onclick = (e) => copy({ ...n, title: nt.value, body: nb.value }, e.currentTarget);
       $('#pinBtn', ov).onclick = async () => { n.pinned = !n.pinned; $('#pinBtn', ov).textContent = n.pinned ? 'Unpin' : 'Pin'; await commit(); };
       $('#delBtn', ov).onclick = async () => {
         if ($('#delBtn', ov).dataset.sure !== '1') { $('#delBtn', ov).dataset.sure = '1'; $('#delBtn', ov).textContent = 'Click again to delete'; return; }
-        clearTimeout(timer); notes = notes.filter((x) => x.id !== n.id); await save(); ov.remove(); draw(); toast('Note deleted');
+        clearTimeout(timer); notes = notes.filter((x) => x.id !== n.id); await save(); ov.remove(); draw(false); toast('Deleted');
       };
+      meter();
     };
-    // events
+
     app.addEventListener('click', (e) => {
-      const f = e.target.closest('[data-f]'); if (f) { folder = f.dataset.f; tagFilter = ''; draw(); return; }
-      const t = e.target.closest('[data-t]'); if (t) { tagFilter = tagFilter === t.dataset.t ? '' : t.dataset.t; draw(); return; }
-      const s = e.target.closest('[data-s]'); if (s) { sort = s.dataset.s; draw(); return; }
-      const c = e.target.closest('.ncard'); if (c) openEditor(c.dataset.id);
+      const nw = e.target.closest('[data-new]'); if (nw) { $('#rdNew').hidden = true; openEditor(null, nw.dataset.new, nw); return; }
+      const tb = e.target.closest('[data-k]'); if (tb) { kind = tb.dataset.k; draw(true); return; }
+      const cp = e.target.closest('[data-copy]'); if (cp) { const n = notes.find((x) => x.id === cp.dataset.copy); if (n) copy(n, cp); return; }
+      const c = e.target.closest('.rd'); if (c) openEditor(c.dataset.id, null, c);
     });
-    $('#nq').addEventListener('input', (e) => { q = e.target.value.toLowerCase(); draw(); });
-    $('#newBtn').onclick = () => openEditor(null);
-    $('#exportBtn').onclick = () => {
-      const txt = notes.map((n) => `${n.title || 'Untitled note'}\n[${folderName(n.folder)}] ${fmtTime(n.updated)}${n.tags && n.tags.length ? '  #' + n.tags.join(' #') : ''}\n\n${n.body}\n\n${'='.repeat(40)}\n`).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
-      a.download = 'my-unsc-notes.txt'; a.click();
-    };
-    draw();
+    app.addEventListener('keydown', (e) => { const c = e.target.closest && e.target.closest('.rd'); if (c && e.key === 'Enter') openEditor(c.dataset.id, null, c); });
+    $('#nq').addEventListener('input', (e) => { q = e.target.value.toLowerCase(); draw(false); });
+    $('#newBtn').onclick = () => { const p = $('#rdNew'); p.hidden = !p.hidden; if (!p.hidden) { p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); } };
+    draw(true);
   }
 
   /* ---------------- PRESIDENCY ---------------- */
@@ -624,7 +619,7 @@
     const tab = sub || 'sanctions';
     const tabs = [['sanctions', 'Sanctions'], ['internal', 'Internal notes'], ['evaluations', 'Evaluations'], ['notice', 'Events and announcement'], ['delegations', 'Delegations']];
     app.innerHTML = shell(`
-      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Dais Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a><a class="btn btn-gold btn-sm" href="#/display">Conference Display</a></div></section>
+      <section class="hub-head admin-head"><img class="bgem" src="assets/un-emblem-white.svg" alt=""><h1>Dais Only</h1><div class="gold-line"></div><div class="head-links"><button type="button" class="btn btn-ghost-light btn-sm" id="copyRoster">Copy country list</button><a class="btn btn-gold btn-sm" href="https://gavelling.com/create/sessions" target="_blank" rel="noopener">Open Gavelling</a><a class="btn btn-gold btn-sm" href="#/display">Conference Display</a></div></section>
       <div class="tabs">${tabs.map(([k, t]) => `<a href="#/presidency/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</div>
       <div id="adm"><p>Loading...</p></div>`, '#/presidency');
     const box = $('#adm');
@@ -857,7 +852,7 @@
 
     if (tab === 'files') {
       box.innerHTML = S.privateFiles.map((g) => `<section class="doc-group"><h2>${esc(g.group)}</h2><div class="docs">${g.items.map(([t, f]) =>
-        `<a class="doc" target="_blank" rel="noopener" href="/api/private?file=${encodeURIComponent(f)}&t=${encodeURIComponent(session.token)}"><div class="thumb" style="background:linear-gradient(135deg,#4a3a12,#0c2a5b)"><span class="ft">${fileType(f)}</span><img src="assets/unsc-logo.png" alt=""></div><div class="body"><h3>${esc(t)}</h3><p>Dais only</p></div></a>`).join('')}</div></section>`).join('');
+        `<a class="doc" target="_blank" rel="noopener" href="/api/private?file=${encodeURIComponent(f)}&t=${encodeURIComponent(session.token)}"><div class="thumb" style="background:linear-gradient(135deg,#4a3a12,#0c2a5b)"><span class="ft">${fileType(f)}</span><img src="assets/un-emblem-white.svg" alt=""></div><div class="body"><h3>${esc(t)}</h3><p>Dais only</p></div></a>`).join('')}</div></section>`).join('');
     }
   }
 
@@ -874,7 +869,7 @@
     const myApp = app;
     const screenUrl = location.origin + '/display.html';
     app.innerHTML = shell(`
-      <section class="hub-head admin-head"><img class="bgem" src="assets/emblem-light.png" alt=""><h1>Conference Display</h1><div class="gold-line"></div>
+      <section class="hub-head admin-head"><img class="bgem" src="assets/un-emblem-white.svg" alt=""><h1>Conference Display</h1><div class="gold-line"></div>
         <div class="head-links"><a class="btn btn-gold btn-sm" href="display.html" target="_blank" rel="noopener">Open projector screen</a><button type="button" class="btn btn-ghost-light btn-sm" id="cdCopy">Copy screen link</button><a class="btn btn-ghost-light btn-sm" href="#/presidency">Back to Dais Only</a></div></section>
       <div class="cd">
         <aside class="cd-side">
@@ -1106,7 +1101,7 @@
 
   /* ---------------- motion: reveal, nav indicator, counters, hero ---------------- */
   const REVEAL = ['documents', '', 'sessions', 'contacts', 'procedure', 'presidency'];
-  const REVEAL_SEL = '.page-head, .stat, .doc-group, .docs > *, .timeline > .tl, #events > *, .grid-cards > *, .contacts > *, .board-pub > *, .sec-t, .post-form, .home-video, .rc-cta, .panel';
+  const REVEAL_SEL = '.topic, .today, .stat, .doc-group, .docs > *, .timeline > .tl, #events > *, .grid-cards > *, .contacts > *, .board-pub > *, .sec-t, .post-form, .home-video, .rc-cta, .panel';
   function reveal(animate = true) {
     const els = $$(REVEAL_SEL, app).filter((e) => !e.dataset.rv);
     els.forEach((e) => { e.dataset.rv = '1'; });
@@ -1165,7 +1160,7 @@
   window.addEventListener('scroll', () => { const t = $('#topbar'); if (t) t.classList.toggle('scrolled', window.scrollY > 34); }, { passive: true });
   // ripple that grows from the exact point that was pressed
   document.addEventListener('pointerdown', (e) => {
-    const el = e.target.closest('.btn, .card-link, .rc-cta, .doc-hit, a.doc, .nav a, .seg button, .pill, .toc a, .tabs button');
+    const el = e.target.closest('.btn, .card-link, .topic, .doc-hit, a.doc, .nav a, .seg button, .pill, .toc a, .tabs button, .rd-kind');
     if (!el || reduceMotion()) return;
     const r = el.getBoundingClientRect(); const d = Math.max(r.width, r.height) * 2.2;
     const s = document.createElement('span'); s.className = 'ripple';

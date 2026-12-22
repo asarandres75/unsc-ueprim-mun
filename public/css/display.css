@@ -30,7 +30,7 @@ body.embed { cursor: default; }
 
 /* Meeting room feed look for speakers, documents and announcements */
 .screen.feed { background: linear-gradient(180deg, #0b3b66 0%, #082c4f 55%, #061f39 100%); padding-top: 170px; }
-.screen.feed::before { content: ''; position: absolute; right: -160px; bottom: -200px; width: 900px; height: 900px; background: url(../display/un-logo.png) center/contain no-repeat; opacity: .05; pointer-events: none; }
+.screen.feed::before { content: ''; position: absolute; right: -160px; bottom: -200px; width: 900px; height: 900px; background: url(../assets/un-emblem-white.svg) center/contain no-repeat; opacity: .05; pointer-events: none; }
 .bug { position: absolute; left: 120px; top: 56px; display: flex; align-items: center; gap: 20px; }
 .bug img { width: 74px; }
 .bug small { display: block; font-size: 18px; letter-spacing: .16em; text-transform: uppercase; color: #9fdcf5; font-weight: 600; }

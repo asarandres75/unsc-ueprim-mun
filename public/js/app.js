@@ -299,7 +299,9 @@
     app.innerHTML = shell(`
       <section class="hero" id="hero"><div class="hero-bg" aria-hidden="true"></div>
         <div class="hero-in"><img class="hero-em" src="assets/un-emblem-white.svg" alt="">
-          <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div></div>
+          <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div>
+          <div class="cdown" id="cdown" aria-label="Countdown to the UEPRIM-MUN conference"><div class="cd-k">UEPRIM-MUN conference, 13 January 2027</div>
+            <div class="cd-row">${['Days', 'Hours', 'Minutes', 'Seconds'].map((t) => `<div class="cd-u"><b data-u="${t}">00</b><span>${t}</span></div>`).join('')}</div></div></div>
       </section>
       <div id="notice"></div>
       <h2 class="sec-t">Topics on the agenda</h2>
@@ -1142,6 +1144,20 @@
       $('#nav').addEventListener('pointerleave', () => moveInd($('#nav a.on')));
     }
     // counters
+    // countdown to the official conference (13 January 2027, Ecuador time)
+    clearInterval(window.__cd);
+    const cd = $('#cdown', app);
+    if (cd) {
+      const target = new Date('2027-01-13T00:00:00-05:00').getTime();
+      const tick = () => {
+        if (!document.body.contains(cd)) return clearInterval(window.__cd);
+        const r = Math.max(0, Math.floor((target - Date.now()) / 1000));
+        const v = { Days: Math.floor(r / 86400), Hours: Math.floor(r / 3600) % 24, Minutes: Math.floor(r / 60) % 60, Seconds: r % 60 };
+        for (const [k, n] of Object.entries(v)) { const b = $(`[data-u="${k}"]`, cd); if (b) b.textContent = String(n).padStart(2, '0'); }
+        if (r === 0) { $('.cd-k', cd).textContent = 'The UEPRIM-MUN conference has begun'; clearInterval(window.__cd); }
+      };
+      tick(); window.__cd = setInterval(tick, 1000);
+    }
     $$('[data-count]', app).forEach((b) => {
       const n = +b.dataset.count; if (reduceMotion() || !n) return;
       const t0 = performance.now(); const dur = 700;

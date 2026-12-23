@@ -1059,3 +1059,13 @@ a { color: var(--un-700); }
 .flag { border-radius: 0 !important; }
 .chip-user img { width: 30px; height: 20px; border-radius: 0 !important; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
 .chip-user:not(:has(img)) { padding-left: 10px; }
+
+/* countdown to the official conference, inside the Home hero */
+.cdown { margin-left: auto; color: #fff; text-align: left; }
+.cd-k { font-family: 'Roboto Condensed', sans-serif; font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: #bfe6f8; margin-bottom: 10px; }
+.cd-row { display: flex; gap: 8px; }
+.cd-u { min-width: 68px; padding: 10px 8px 8px; background: rgba(255,255,255,.1); border-top: 3px solid #009edb; text-align: center; }
+.cd-u b { display: block; font-family: 'Roboto Condensed', sans-serif; font-weight: 700; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd-u span { display: block; margin-top: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #d6eef9; }
+@media (max-width: 900px) { .cdown { margin: 22px 0 0; width: 100%; } .cd-u { flex: 1; min-width: 0; } .cd-u b { font-size: 28px; } }
+@media (max-width: 900px) { .hero-in { flex-wrap: wrap; } }

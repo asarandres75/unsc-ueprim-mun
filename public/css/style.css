@@ -976,7 +976,7 @@ main.enter { animation: pageIn .26s var(--ease-out); }
   --radius: 0; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 16px rgba(0,0,0,.06);
 }
 *, *::before, *::after { border-radius: 0 !important; }
-.ripple, .chip-user, .chip-user .av, .chip-user img, .tl::before, .uf-col li::before, .drop-ic, .flag, .dot-live, .cd-live::before { border-radius: 50% !important; }
+.ripple, .chip-user, .chip-user .av, .tl::before, .uf-col li::before, .drop-ic, .dot-live, .cd-live::before { border-radius: 50% !important; }
 .chip-user { border-radius: 999px !important; }
 body { background: #fff; color: var(--ink); }
 a { color: var(--un-700); }
@@ -1054,3 +1054,8 @@ a { color: var(--un-700); }
 .seg-thumb { box-shadow: 0 0 0 1px #d9d9d9; }
 .seg button[aria-pressed="true"] { color: #1c4969; }
 .gold-rule.un-rule { background: var(--un); }
+
+/* delegations show their flag as a plain rectangle, like the OMS site */
+.flag { border-radius: 0 !important; }
+.chip-user img { width: 30px; height: 20px; border-radius: 0 !important; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.chip-user:not(:has(img)) { padding-left: 10px; }

@@ -95,7 +95,7 @@
   ];
   function shell(inner, route) {
     const u = session.user;
-    const av = u.role === 'delegate' ? `<img src="https://flagcdn.com/w80/${country(u.id).iso}.png" alt="">` : `<span class="av">D</span>`;
+    const av = u.role === 'delegate' ? `<img src="https://flagcdn.com/w80/${country(u.id).iso}.png" alt="">` : '';
     const nav = NAV.filter(([h]) => !(isAdmin() && h === '#/notes')).map(([h, t]) => `<a href="${h}" class="${route === h ? 'on' : ''}">${t}</a>`).join('') +
       (isAdmin() ? `<a href="#/presidency" class="admin ${route === '#/presidency' ? 'on' : ''}">Dais</a>` : '');
     return `
@@ -300,7 +300,7 @@
       <section class="hero" id="hero"><div class="hero-bg" aria-hidden="true"></div>
         <div class="hero-in"><img class="hero-em" src="assets/un-emblem-white.svg" alt="">
           <div class="hero-tx"><div class="k">UEPRIM-MUN ${esc(S.edition)}</div><h1>Security Council</h1><div class="hero-rule"></div></div></div>
-        <div class="stats">${[[ROSTER.length, 'Delegations'], [ROSTER.filter((c) => P5.includes(c.id)).length, 'Permanent members']].map(([n, t]) => `<div class="stat"><b data-count="${n}">${n}</b><span>${t}</span></div>`).join('')}</div></section>
+      </section>
       <div id="notice"></div>
       <h2 class="sec-t">Topics on the agenda</h2>
       <div class="topics">${(S.topics || []).map((t) => `<a class="topic" href="${HANDBOOK}#page=${t.page}" target="_blank" rel="noopener"><span class="tp-code">${t.code}</span><span class="tp-tx"><small>Topic ${t.code}</small><b>${esc(t.title)}</b><span class="tp-go">Read in the handbook ${I.arrow}</span></span></a>`).join('')}</div>
